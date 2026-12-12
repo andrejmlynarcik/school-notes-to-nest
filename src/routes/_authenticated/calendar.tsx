@@ -1,0 +1,80 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek } from "date-fns";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { childColorClass, childrenQuery, itemsQuery } from "@/lib/data";
+import { ItemCard, PageHeader } from "@/components/ItemCard";
+import { ItemDialog } from "@/components/ItemDialog";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/_authenticated/calendar")({
+  head: () => ({ meta: [{ title: "Calendar — SchoolNest" }, { name: "description", content: "School events by day." }, { property: "og:title", content: "Calendar — SchoolNest" }, { property: "og:description", content: "School events by day." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(itemsQuery), context.queryClient.ensureQueryData(childrenQuery)]),
+  component: CalendarPage,
+});
+
+function CalendarPage() {
+  const { data: items } = useSuspenseQuery(itemsQuery);
+  const { data: children } = useSuspenseQuery(childrenQuery);
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  const [selected, setSelected] = useState(() => new Date());
+  const days = eachDayOfInterval({ start: startOfWeek(month, { weekStartsOn: 1 }), end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }) });
+  const dated = items
+    .map((i) => ({ i, d: i.starts_at ? new Date(i.starts_at) : i.due_date ? new Date(`${i.due_date}T00:00`) : null }))
+    .filter((x): x is { i: (typeof items)[number]; d: Date } => x.d !== null && x.i.kind !== "post");
+  const onDay = (day: Date) => dated.filter((x) => isSameDay(x.d, day));
+  const dayItems = onDay(selected).map((x) => x.i);
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <PageHeader title="Calendar" subtitle="Events and due dates by day." action={<ItemDialog kind="event" defaultDate={format(selected, "yyyy-MM-dd")} />} />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="rounded-2xl bg-card p-4 shadow-paper">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold">{format(month, "MMMM yyyy")}</h2>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => setMonth(addMonths(month, -1))} aria-label="Previous month"><ChevronLeft className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month"><ChevronRight className="h-4 w-4" /></Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 text-center text-xs font-medium text-muted-foreground">
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="pb-2">{d}</div>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {days.map((day) => {
+              const list = onDay(day);
+              return (
+                <button
+                  key={day.toISOString()}
+                  onClick={() => setSelected(day)}
+                  className={`min-h-20 rounded-lg p-1.5 text-left align-top text-xs transition-colors ${isSameDay(day, selected) ? "bg-primary text-primary-foreground" : "hover:bg-muted"} ${isSameMonth(day, month) ? "" : "opacity-40"}`}
+                >
+                  <span className={`font-semibold ${isToday(day) && !isSameDay(day, selected) ? "text-accent" : ""}`}>{format(day, "d")}</span>
+                  <div className="mt-1 space-y-0.5">
+                    {list.slice(0, 2).map(({ i }) => {
+                      const c = children.find((ch) => ch.id === i.child_id);
+                      return (
+                        <div key={i.id} className="flex items-center gap-1 truncate">
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${c ? childColorClass[c.color] : i.kind === "task" ? "bg-task" : "bg-event"}`} />
+                          <span className="hidden truncate sm:inline">{i.title}</span>
+                        </div>
+                      );
+                    })}
+                    {list.length > 2 && <span className="opacity-70">+{list.length - 2}</span>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div>
+          <h2 className="mb-3 text-xl font-semibold">{format(selected, "EEEE d MMMM")}</h2>
+          <div className="space-y-3">
+            {dayItems.length === 0 ? <p className="text-sm text-muted-foreground">Nothing on this day.</p> : dayItems.map((i) => <ItemCard key={i.id} item={i} children={children} />)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
