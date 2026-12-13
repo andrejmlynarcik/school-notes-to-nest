@@ -5,7 +5,7 @@ import { ItemCard, PageHeader } from "@/components/ItemCard";
 import { ItemDialog } from "@/components/ItemDialog";
 
 export const Route = createFileRoute("/_authenticated/board")({
-  head: () => ({ meta: [{ title: "Board — SchoolNest" }, { name: "description", content: "School notices and announcements." }, { property: "og:title", content: "Board — SchoolNest" }, { property: "og:description", content: "School notices and announcements." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Board — SchoolHub" }, { name: "description", content: "School notices and announcements." }, { property: "og:title", content: "Board — SchoolHub" }, { property: "og:description", content: "School notices and announcements." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(itemsQuery), context.queryClient.ensureQueryData(childrenQuery)]),
   component: Board,
 });

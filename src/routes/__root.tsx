@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SchoolNest — the parents' hub for school emails" },
-      { name: "description", content: "SchoolNest reads school emails and turns them into calendar events, board posts and tasks for every child." },
+      { title: "SchoolHub — the parents' hub for school emails" },
+      { name: "description", content: "SchoolHub reads school emails and turns them into calendar events, board posts and tasks for every child." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "SchoolNest" },
+      { property: "og:title", content: "SchoolHub" },
       { property: "og:description", content: "School emails turned into a family calendar, board and to-do list." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

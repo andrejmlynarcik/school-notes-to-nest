@@ -10,10 +10,10 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — SchoolNest" },
-      { name: "description", content: "Sign in to your SchoolNest family hub." },
-      { property: "og:title", content: "Sign in — SchoolNest" },
-      { property: "og:description", content: "Sign in to your SchoolNest family hub." },
+      { title: "Sign in — SchoolHub" },
+      { name: "description", content: "Sign in to your SchoolHub family hub." },
+      { property: "og:title", content: "Sign in — SchoolHub" },
+      { property: "og:description", content: "Sign in to your SchoolHub family hub." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -59,7 +59,7 @@ function AuthPage() {
   return (
     <div className="flex min-h-screen items-center justify-center paper-grid px-4">
       <div className="w-full max-w-sm rounded-2xl bg-card p-8 shadow-paper">
-        <Link to="/" className="font-display text-2xl font-bold text-primary">SchoolNest</Link>
+        <Link to="/" className="font-display text-2xl font-bold text-primary">SchoolHub</Link>
         <h1 className="mt-6 text-2xl font-semibold">{mode === "in" ? "Welcome back" : "Create your family hub"}</h1>
         {sent ? (
           <p className="mt-4 text-sm text-muted-foreground">Check your email and click the link to confirm your account, then sign in.</p>

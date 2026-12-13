@@ -9,7 +9,7 @@ import { ItemDialog } from "@/components/ItemDialog";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
-  head: () => ({ meta: [{ title: "Calendar — SchoolNest" }, { name: "description", content: "School events by day." }, { property: "og:title", content: "Calendar — SchoolNest" }, { property: "og:description", content: "School events by day." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Calendar — SchoolHub" }, { name: "description", content: "School events by day." }, { property: "og:title", content: "Calendar — SchoolHub" }, { property: "og:description", content: "School events by day." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(itemsQuery), context.queryClient.ensureQueryData(childrenQuery)]),
   component: CalendarPage,
 });

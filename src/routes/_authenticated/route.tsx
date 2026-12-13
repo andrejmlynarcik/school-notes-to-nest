@@ -36,7 +36,7 @@ function Shell() {
     <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
       <aside className="border-b border-border bg-sidebar md:min-h-screen md:border-b-0 md:border-r">
         <div className="flex items-center justify-between px-5 py-4 md:block md:py-6">
-          <Link to="/dashboard" className="font-display text-2xl font-bold text-primary">SchoolNest</Link>
+          <Link to="/dashboard" className="font-display text-2xl font-bold text-primary">SchoolHub</Link>
           <button onClick={signOut} className="text-muted-foreground md:hidden" aria-label="Sign out"><LogOut className="h-5 w-5" /></button>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-3">

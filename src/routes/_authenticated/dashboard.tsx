@@ -6,7 +6,7 @@ import { ItemCard, PageHeader } from "@/components/ItemCard";
 import { SyncButton } from "@/components/SyncButton";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Today — SchoolNest" }, { name: "description", content: "Your family's school week at a glance." }, { property: "og:title", content: "Today — SchoolNest" }, { property: "og:description", content: "Your family's school week at a glance." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Today — SchoolHub" }, { name: "description", content: "Your family's school week at a glance." }, { property: "og:title", content: "Today — SchoolHub" }, { property: "og:description", content: "Your family's school week at a glance." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(itemsQuery), context.queryClient.ensureQueryData(childrenQuery)]),
   component: Dashboard,
 });

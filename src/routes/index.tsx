@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SchoolNest — school emails, sorted for parents" },
-      { name: "description", content: "Connect your Gmail and SchoolNest turns school emails into calendar events, board posts and tasks for each child." },
-      { property: "og:title", content: "SchoolNest — school emails, sorted for parents" },
+      { title: "SchoolHub — school emails, sorted for parents" },
+      { name: "description", content: "Connect your Gmail and SchoolHub turns school emails into calendar events, board posts and tasks for each child." },
+      { property: "og:title", content: "SchoolHub — school emails, sorted for parents" },
       { property: "og:description", content: "A family hub that reads school emails every day and keeps your calendar, board and to-dos up to date." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
 });
 
 const features = [
-  { icon: Mail, title: "Reads your inbox daily", text: "Connect Gmail once. Every morning SchoolNest checks for new school mail." },
+  { icon: Mail, title: "Reads your inbox daily", text: "Connect Gmail once. Every morning SchoolHub checks for new school mail." },
   { icon: CalendarDays, title: "Events on the calendar", text: "Trips, concerts and parent evenings land on the right day." },
   { icon: StickyNote, title: "Notices on the board", text: "Newsletters and announcements pinned, summarised in a line." },
   { icon: ListChecks, title: "Tasks you can tick off", text: "Permission slips, payments and things to bring, with due dates." },
@@ -27,7 +27,7 @@ function Index() {
   return (
     <div className="min-h-screen paper-grid">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-display text-2xl font-bold text-primary">SchoolNest</span>
+        <span className="font-display text-2xl font-bold text-primary">SchoolHub</span>
         <Button asChild variant="outline"><Link to="/auth">Sign in</Link></Button>
       </header>
       <main className="mx-auto max-w-6xl px-6 pb-24 pt-10">
@@ -37,7 +37,7 @@ function Index() {
             School emails in. <span className="text-accent">A calm week</span> out.
           </h1>
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-            SchoolNest reads the school's emails with AI, following your rules, and turns them into calendar events, board posts and tasks — for every child.
+            SchoolHub reads the school's emails with AI, following your rules, and turns them into calendar events, board posts and tasks — for every child.
           </p>
           <Button asChild size="lg" className="mt-8"><Link to="/auth">Create your family hub</Link></Button>
         </div>
