@@ -4,6 +4,8 @@ import { Mail, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Child, Item } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const stripe: Record<string, string> = { event: "border-l-event", post: "border-l-post", task: "border-l-task" };
@@ -15,6 +17,7 @@ export function useItemActions() {
       const { error } = await supabase.from("items").update({ done: !i.done }).eq("id", i.id);
       if (error) throw error;
     },
+    onError: (e) => toast.error(e.message),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["items"] }),
   });
   const remove = useMutation({
@@ -22,6 +25,7 @@ export function useItemActions() {
       const { error } = await supabase.from("items").delete().eq("id", id);
       if (error) throw error;
     },
+    onError: (e) => toast.error(e.message),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["items"] }),
   });
   return { toggle, remove };
@@ -32,7 +36,7 @@ export function ItemCard({ item, children }: { item: Item; children: Child[] }) 
   const child = children.find((c) => c.id === item.child_id);
   const when = item.starts_at ? format(new Date(item.starts_at), "EEE d MMM, HH:mm") : item.due_date ? `Due ${format(new Date(item.due_date), "EEE d MMM")}` : null;
   return (
-    <div className={`group rounded-xl border-l-4 bg-card p-4 shadow-paper ${stripe[item.kind] ?? ""} ${item.done ? "opacity-60" : ""}`}>
+    <div className={`group rounded-lg border-l-4 bg-card p-4 shadow-paper ${stripe[item.kind] ?? ""} ${item.done ? "opacity-60" : ""}`}>
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
         {item.kind === "task" ? (
           <Checkbox className="mt-1" checked={item.done} onCheckedChange={() => toggle.mutate(item)} aria-label={`Mark ${item.title} done`} />
@@ -46,9 +50,9 @@ export function ItemCard({ item, children }: { item: Item; children: Child[] }) 
             {item.source_subject && <span className="inline-flex min-w-0 items-center gap-1 truncate"><Mail className="h-3 w-3 shrink-0" />{item.source_subject}</span>}
           </div>
         </div>
-        <button onClick={() => remove.mutate(item.id)} className="text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" aria-label="Delete">
+        <Button size="icon" variant="ghost" onClick={() => remove.mutate(item.id)} className="text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" aria-label="Delete">
           <Trash2 className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -56,7 +60,7 @@ export function ItemCard({ item, children }: { item: Item; children: Child[] }) 
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-3xl font-bold text-primary md:text-4xl">{title}</h1>
         {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}

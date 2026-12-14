@@ -22,6 +22,7 @@ export type Database = {
           id: string
           last_sync_at: string | null
           reconnect_required: boolean
+          sync_paused_reason: string | null
           updated_at: string
           user_id: string
         }
@@ -33,6 +34,7 @@ export type Database = {
           id?: string
           last_sync_at?: string | null
           reconnect_required?: boolean
+          sync_paused_reason?: string | null
           updated_at?: string
           user_id: string
         }
@@ -43,6 +45,7 @@ export type Database = {
           id?: string
           last_sync_at?: string | null
           reconnect_required?: boolean
+          sync_paused_reason?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -76,6 +79,25 @@ export type Database = {
           name?: string
           school?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      email_leases: {
+        Row: {
+          expires_at: string
+          lease_key: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          lease_key: string
+          token: string
+        }
+        Update: {
+          expires_at?: string
+          lease_key?: string
+          token?: string
         }
         Relationships: []
       }
@@ -208,7 +230,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_email_lease: {
+        Args: { p_key: string; p_token: string }
+        Returns: boolean
+      }
+      finish_school_email: {
+        Args: { p_items: Json; p_message: string; p_user: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -22,10 +22,14 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: "/dashboard", replace: true }); });
+  }, [navigate]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -34,6 +38,12 @@ function AuthPage() {
     const password = String(f.get("password"));
     setBusy(true);
     try {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/reset-password" });
+        if (error) throw error;
+        toast.success("Check your email for the password reset link.");
+        return;
+      }
       if (mode === "up") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
         if (error) throw error;
@@ -51,30 +61,31 @@ function AuthPage() {
   }
 
   async function google() {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/dashboard" });
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
     if (r.error) toast.error(r.error.message);
     else if (!r.redirected) navigate({ to: "/dashboard", replace: true });
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center paper-grid px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-card p-8 shadow-paper">
+    <div className="auth-screen flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-8 shadow-paper">
         <Link to="/" className="font-display text-2xl font-bold text-primary">SchoolHub</Link>
-        <h1 className="mt-6 text-2xl font-semibold">{mode === "in" ? "Welcome back" : "Create your family hub"}</h1>
+        <h1 className="mt-6 text-2xl font-semibold">{mode === "in" ? "Welcome to SchoolHub" : mode === "up" ? "Create your family hub" : "Reset your password"}</h1>
         {sent ? (
           <p className="mt-4 text-sm text-muted-foreground">Check your email and click the link to confirm your account, then sign in.</p>
         ) : (
           <>
-            <Button variant="outline" className="mt-6 w-full" onClick={google}>Continue with Google</Button>
-            <div className="my-4 text-center text-xs text-muted-foreground">or with email</div>
+            {mode !== "forgot" && <Button variant="outline" className="mt-6 w-full" onClick={google}>Continue with Google</Button>}
+            {mode !== "forgot" && <div className="my-4 text-center text-xs text-muted-foreground">or with email</div>}
             <form onSubmit={submit} className="space-y-3">
               <div className="space-y-1"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required /></div>
-              <div className="space-y-1"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" minLength={6} required /></div>
-              <Button type="submit" className="w-full" disabled={busy}>{mode === "in" ? "Sign in" : "Sign up"}</Button>
+              {mode !== "forgot" && <div className="space-y-1"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" minLength={6} required /></div>}
+              <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</Button>
             </form>
-            <button className="mt-4 w-full text-center text-sm text-accent underline-offset-4 hover:underline" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+            <Button variant="link" className="mt-4 w-full text-center text-sm" onClick={() => setMode(mode === "in" ? "up" : "in")}>
               {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
-            </button>
+            </Button>
+            {mode === "in" && <Button variant="link" className="w-full text-sm text-muted-foreground" onClick={() => setMode("forgot")}>Forgot password?</Button>}
           </>
         )}
       </div>

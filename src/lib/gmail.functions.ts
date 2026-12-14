@@ -1,16 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { emailImportSchema } from "@/lib/email-import";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { authorizeAppUserOAuth, disconnectAppUser, exchangeAppUserOAuthCode } from "@/integrations/lovable/appUserConnector";
 import { deleteConnection, getConnectionForUser, saveConnectionKeyForUser } from "@/lib/appUserConnections.server";
-import { GATEWAY_BASE_URL, GMAIL, GMAIL_SCOPES, syncUser } from "@/lib/sync.server";
+import { GATEWAY_BASE_URL, GMAIL, GMAIL_SCOPES, syncUser, importEmail } from "@/lib/sync.server";
 
 export const getGmailStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const conn = await getConnectionForUser(context.userId, GMAIL);
-    return { connected: !!conn, reconnectRequired: conn?.reconnectRequired ?? false, lastSyncAt: conn?.lastSyncAt ?? null };
+    return { connected: !!conn, reconnectRequired: conn?.reconnectRequired ?? false, lastSyncAt: conn?.lastSyncAt ?? null, pausedReason: conn?.pausedReason ?? null, configured: !!process.env["GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY"] };
   });
 
 export const startGmailConnect = createServerFn({ method: "POST" })
@@ -48,7 +49,7 @@ export const disconnectGmail = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const conn = await getConnectionForUser(context.userId, GMAIL);
     if (conn) {
-      await disconnectAppUser({ gatewayBaseUrl: GATEWAY_BASE_URL, connectionAPIKey: conn.key, connectorId: GMAIL }).catch((e) => console.error(e));
+      await disconnectAppUser({ gatewayBaseUrl: GATEWAY_BASE_URL, connectionAPIKey: conn.key, connectorId: GMAIL });
       await deleteConnection(context.userId, GMAIL);
     }
     return { ok: true };
@@ -57,3 +58,8 @@ export const disconnectGmail = createServerFn({ method: "POST" })
 export const syncNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => syncUser(context.userId));
+
+export const importSchoolEmail = createServerFn({ method: "POST" })
+ .middleware([requireSupabaseAuth])
+ .inputValidator((d) => emailImportSchema.parse(d))
+ .handler(async ({ data, context }) => importEmail(context.userId, data));
