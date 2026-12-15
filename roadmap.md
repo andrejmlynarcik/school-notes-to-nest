@@ -1,9 +1,9 @@
-# Parents hub
-- [ ] Finish children, rules, email settings and sign-in flows.
-- [ ] Support per-parent Gmail and Outlook alongside AI email import.
-- [ ] Safely process matching emails into calendar events, board posts and tasks, without duplicates.
-- [ ] Configure a daily email check.
-- [ ] Verify signed-in creation, rules and AI import on desktop and mobile.
-- [ ] Link per-user email clients (requires owner's provider app credentials).
-
-- [ ] Use SchoolHub throughout the app.
+# SchoolHub
+- [x] Children, email rules, email settings, sign-in and password recovery.
+- [x] Per-parent Gmail setup and AI email import from any provider.
+- [x] AI creates calendar events, board posts and tasks; repeated imports do not duplicate items.
+- [x] Verified signed-in child creation, rules, AI import, saved task completion, event/post creation, desktop/mobile layouts and sign-out.
+- [x] Use SchoolHub throughout the app.
+- [ ] Enable unattended daily checks — blocked: owner skipped durable background service connection; no schedule is active.
+- [ ] Enable direct Outlook fetching — blocked: owner skipped Outlook client setup.
+- [ ] Verify live Gmail consent and inbox fetching — blocked: requires the parent's Gmail consent; client setup is linked.

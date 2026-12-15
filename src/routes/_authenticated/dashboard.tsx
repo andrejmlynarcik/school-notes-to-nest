@@ -22,8 +22,8 @@ function Dashboard() {
     <div className="mx-auto max-w-6xl">
       <PageHeader title="This week" subtitle="Everything the school sent, sorted." action={<SyncButton />} />
       <section className="week-banner mb-8 relative overflow-hidden py-8 pl-6 pr-24 sm:px-8 sm:py-10">
-        <img src="/images/school-week.png" alt="An illustrated school, backpack and open notebook" className="absolute inset-0 h-full w-full object-cover object-right" fetchPriority="high" />
-        <div className="relative max-w-xs"><p className="mb-2 text-xs font-semibold uppercase text-primary">Your family, in sync</p><h2 className="text-2xl font-semibold text-primary sm:text-3xl">A little less inbox.<br />A little more together.</h2></div>
+        <img src="/images/school-week.png" alt="An illustrated school, backpack and open notebook" className="week-illustration absolute inset-0 h-full w-full object-cover object-right" fetchPriority="high" />
+        <div className="week-banner-copy relative max-w-xs"><p className="mb-2 text-xs font-semibold uppercase text-primary">Your family, in sync</p><h2 className="text-2xl font-semibold text-primary sm:text-3xl">A little less inbox.<br />A little more together.</h2></div>
       </section>
       {children.length === 0 && (
         <div className="mb-8 border-l-4 border-l-post bg-post/20 p-5">

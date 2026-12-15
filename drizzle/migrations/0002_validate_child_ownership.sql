@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.validate_school_child_owner() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF NEW.child_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.children WHERE id=NEW.child_id AND user_id=NEW.user_id) THEN RAISE EXCEPTION 'Child must belong to the same parent'; END IF; RETURN NEW; END; $$;
+CREATE TRIGGER validate_rule_child_owner BEFORE INSERT OR UPDATE ON public.rules FOR EACH ROW EXECUTE FUNCTION public.validate_school_child_owner();
+CREATE TRIGGER validate_item_child_owner BEFORE INSERT OR UPDATE ON public.items FOR EACH ROW EXECUTE FUNCTION public.validate_school_child_owner();

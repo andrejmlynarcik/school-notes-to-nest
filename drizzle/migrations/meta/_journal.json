@@ -15,6 +15,13 @@
       "when": 1797244448916,
       "tag": "0001_safe_email_processing",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797293472413,
+      "tag": "0002_validate_child_ownership",
+      "breakpoints": true
     }
   ]
 }
