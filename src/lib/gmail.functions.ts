@@ -11,7 +11,7 @@ export const getGmailStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const conn = await getConnectionForUser(context.userId, GMAIL);
-    return { connected: !!conn, reconnectRequired: conn?.reconnectRequired ?? false, lastSyncAt: conn?.lastSyncAt ?? null, pausedReason: conn?.pausedReason ?? null, configured: !!process.env["GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY"] };
+    return { connected: !!conn, reconnectRequired: conn?.reconnectRequired ?? false, lastSyncAt: conn?.lastSyncAt ?? null, pausedReason: conn?.pausedReason ?? null, configured: !!process.env["GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY"], dailyChecks: !!process.env["INNGEST_SIGNING_KEY"] && !!process.env["INNGEST_API_KEY"] };
   });
 
 export const startGmailConnect = createServerFn({ method: "POST" })

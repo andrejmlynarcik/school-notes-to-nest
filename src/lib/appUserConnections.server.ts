@@ -57,7 +57,7 @@ export async function listSyncableUsers(connectorId: string) {
     .from("app_user_connections")
     .select("user_id")
     .eq("connector_id", connectorId)
-    .eq("reconnect_required", false).is("sync_paused_reason", null).order("last_sync_at", { ascending: true, nullsFirst: true }).limit(50);
+    .eq("reconnect_required", false).is("sync_paused_reason", null).order("last_sync_at", { ascending: true, nullsFirst: true }).limit(1000);
   if (error) throw error;
   return (data ?? []).map((r) => r.user_id);
 }

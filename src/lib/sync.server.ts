@@ -21,7 +21,7 @@ export type SyncResult =
   | { status: "reconnect" }
   | { status: "busy" }
   | { status: "paused"; reason: string }
-  | { status: "ok"; scanned: number; matched: number; created: number };
+  | { status: "ok"; scanned: number; matched: number; created: number; more: boolean };
 
 interface GmailPart { mimeType?: string; body?: { data?: string }; parts?: GmailPart[] }
 interface GmailMessage {
@@ -101,7 +101,7 @@ export async function extractActions(email: { from: string; subject: string; dat
   return parsed.actions;
 }
 
-export async function syncUser(userId: string): Promise<SyncResult> {
+export async function syncUser(userId: string, batchSize = 30): Promise<SyncResult> {
   const conn = await getConnectionForUser(userId, GMAIL);
   if (!conn) return { status: "not_connected" };
   if (conn.reconnectRequired) return { status: "reconnect" };
@@ -137,7 +137,7 @@ export async function syncUser(userId: string): Promise<SyncResult> {
       db.from("rules").select("*").eq("user_id", userId).eq("enabled", true),
       db.from("children").select("id,name").eq("user_id", userId),
     ]);
-    if (!rules?.length) return { status: "ok", scanned: 0, matched: 0, created: 0 };
+    if (!rules?.length) return { status: "ok", scanned: 0, matched: 0, created: 0, more: false };
     const ids: string[] = [];
     let pageToken: string | undefined;
     const since = conn.lastSyncAt ? `after:${Math.floor(new Date(conn.lastSyncAt).getTime() / 1000) - 86400}` : "newer_than:14d";
@@ -157,7 +157,7 @@ export async function syncUser(userId: string): Promise<SyncResult> {
 
     const pending = ids.filter((i) => !seen.has(i));
     // Oldest first; leave the watermark unchanged until this bounded backlog is drained.
-    const batch = pending.reverse().slice(0, 30);
+    const batch = pending.reverse().slice(0, batchSize);
     for (const id of batch) {
       const msg = (await call(`/gmail/v1/users/me/messages/${id}?format=full`)) as GmailMessage;
       const h = (n: string) => msg.payload?.headers?.find((x) => x.name.toLowerCase() === n)?.value ?? "";
@@ -190,8 +190,9 @@ export async function syncUser(userId: string): Promise<SyncResult> {
         if (error) throw error;
       }
     }
-    if (!pageToken && pending.length <= 30) await markConnection(userId, GMAIL, { last_sync_at: new Date().toISOString() });
-    return { status: "ok", scanned: ids.length, matched, created };
+    const more = !!pageToken || pending.length > batchSize;
+    if (!more) await markConnection(userId, GMAIL, { last_sync_at: new Date().toISOString() });
+    return { status: "ok", scanned: ids.length, matched, created, more };
   } catch (e) {
     if (e instanceof SyncStop) return { status: e.kind };
     if (e instanceof GatewayError) {

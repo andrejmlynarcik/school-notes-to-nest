@@ -35,4 +35,4 @@ use the editor.
 - Store per-user email connection keys encrypted in the server-only connection table; the browser must never receive credentials.
 - Use server-side streaming AI calls plus schema validation and transactional email completion; concurrent or repeated imports must not duplicate items.
 - Acquire a database lease before email processing; preserve pending work and stop on denied or ambiguous AI outcomes.
-- Do not run daily AI fan-outs inside short HTTP schedule callbacks; enable durable background execution only after the owner connects it.
+- Do not run daily AI fan-outs inside short HTTP schedule callbacks; daily email checks run as Inngest functions served at /api/public/inngest, one small batch per step, so each step stays short and retries safely.

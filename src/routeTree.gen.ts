@@ -20,6 +20,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedRulesRouteImport } from './routes/_authenticated/rules'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
+import { Route as ApiPublicInngestRouteImport } from './routes/api/public/inngest'
 import { Route as ApiOauthGoogleReturnRouteImport } from './routes/api/oauth/google/return'
 import { Route as ApiPublicJobsDailySyncRouteImport } from './routes/api/public/jobs/daily-sync'
 
@@ -77,6 +78,11 @@ const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicInngestRoute = ApiPublicInngestRouteImport.update({
+  id: '/api/public/inngest',
+  path: '/api/public/inngest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOauthGoogleReturnRoute = ApiOauthGoogleReturnRouteImport.update({
   id: '/api/oauth/google/return',
   path: '/api/oauth/google/return',
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof AuthenticatedInboxRoute
   '/rules': typeof AuthenticatedRulesRoute
   '/tasks': typeof AuthenticatedTasksRoute
+  '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
   '/api/public/jobs/daily-sync': typeof ApiPublicJobsDailySyncRoute
 }
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/inbox': typeof AuthenticatedInboxRoute
   '/rules': typeof AuthenticatedRulesRoute
   '/tasks': typeof AuthenticatedTasksRoute
+  '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
   '/api/public/jobs/daily-sync': typeof ApiPublicJobsDailySyncRoute
 }
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/rules': typeof AuthenticatedRulesRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
+  '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
   '/api/public/jobs/daily-sync': typeof ApiPublicJobsDailySyncRoute
 }
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/rules'
     | '/tasks'
+    | '/api/public/inngest'
     | '/api/oauth/google/return'
     | '/api/public/jobs/daily-sync'
   fileRoutesByTo: FileRoutesByTo
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/rules'
     | '/tasks'
+    | '/api/public/inngest'
     | '/api/oauth/google/return'
     | '/api/public/jobs/daily-sync'
   id:
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/_authenticated/inbox'
     | '/_authenticated/rules'
     | '/_authenticated/tasks'
+    | '/api/public/inngest'
     | '/api/oauth/google/return'
     | '/api/public/jobs/daily-sync'
   fileRoutesById: FileRoutesById
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicInngestRoute: typeof ApiPublicInngestRoute
   ApiOauthGoogleReturnRoute: typeof ApiOauthGoogleReturnRoute
   ApiPublicJobsDailySyncRoute: typeof ApiPublicJobsDailySyncRoute
 }
@@ -266,6 +279,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTasksRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/inngest': {
+      id: '/api/public/inngest'
+      path: '/api/public/inngest'
+      fullPath: '/api/public/inngest'
+      preLoaderRoute: typeof ApiPublicInngestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oauth/google/return': {
       id: '/api/oauth/google/return'
       path: '/api/oauth/google/return'
@@ -311,6 +331,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicInngestRoute: ApiPublicInngestRoute,
   ApiOauthGoogleReturnRoute: ApiOauthGoogleReturnRoute,
   ApiPublicJobsDailySyncRoute: ApiPublicJobsDailySyncRoute,
 }
