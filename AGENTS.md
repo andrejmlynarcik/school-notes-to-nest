@@ -36,3 +36,4 @@ use the editor.
 - Use server-side streaming AI calls plus schema validation and transactional email completion; concurrent or repeated imports must not duplicate items.
 - Acquire a database lease before email processing; preserve pending work and stop on denied or ambiguous AI outcomes.
 - Do not run daily AI fan-outs inside short HTTP schedule callbacks; daily email checks run as Inngest functions served at /api/public/inngest, one small batch per step, so each step stays short and retries safely.
+- Google sign-in runs through Firebase in the browser; the server verifies the Firebase ID token and opens a Lovable Cloud session for the same email, because accounts and RLS stay on Cloud auth.

@@ -2,7 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
+import { useServerFn } from "@tanstack/react-start";
+import { firebaseConfig } from "@/lib/firebase-config";
+import { exchangeFirebaseToken } from "@/lib/firebaseAuth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +28,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const navigate = useNavigate();
+  const exchange = useServerFn(exchangeFirebaseToken);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: "/dashboard", replace: true }); });
@@ -61,9 +64,35 @@ function AuthPage() {
   }
 
   async function google() {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-    if (r.error) toast.error(r.error.message);
-    else if (!r.redirected) navigate({ to: "/dashboard", replace: true });
+    setBusy(true);
+    try {
+      // Google sign-in runs through the Firebase project; the server then opens the SchoolHub session.
+      const [{ initializeApp, getApps }, { getAuth, GoogleAuthProvider, signInWithPopup, signOut }] = await Promise.all([
+        import("firebase/app"),
+        import("firebase/auth"),
+      ]);
+      const app = getApps()[0] ?? initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const cred = await signInWithPopup(auth, provider);
+      const idToken = await cred.user.getIdToken();
+      await signOut(auth);
+      const result = await exchange({ data: { idToken } });
+      if (!result.ok) throw new Error("Google couldn't confirm this account. Please try another one.");
+      const { error } = await supabase.auth.verifyOtp({ token_hash: result.tokenHash, type: "magiclink" });
+      if (error) throw error;
+      navigate({ to: "/dashboard", replace: true });
+    } catch (err) {
+      const code = typeof err === "object" && err !== null && "code" in err ? String(err.code) : "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      if (code === "auth/unauthorized-domain") toast.error("Google sign-in isn't allowed from this address yet. It must be added to the Firebase authorized domains.");
+      else if (code === "auth/operation-not-allowed") toast.error("Google sign-in isn't turned on in the Firebase project yet.");
+      else if (code === "auth/popup-blocked") toast.error("Your browser blocked the Google window. Allow pop-ups and try again.");
+      else toast.error(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -75,7 +104,7 @@ function AuthPage() {
           <p className="mt-4 text-sm text-muted-foreground">Check your email and click the link to confirm your account, then sign in.</p>
         ) : (
           <>
-            {mode !== "forgot" && <Button variant="outline" className="mt-6 w-full" onClick={google}>Continue with Google</Button>}
+            {mode !== "forgot" && <Button variant="outline" className="mt-6 w-full" onClick={google} disabled={busy}>Continue with Google</Button>}
             {mode !== "forgot" && <div className="my-4 text-center text-xs text-muted-foreground">or with email</div>}
             <form onSubmit={submit} className="space-y-3">
               <div className="space-y-1"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required /></div>
