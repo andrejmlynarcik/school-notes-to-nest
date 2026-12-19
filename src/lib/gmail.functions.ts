@@ -25,7 +25,7 @@ export const getGmailStatus = createServerFn({ method: "GET" })
       lastSyncAt: conn?.lastSyncAt ?? null,
       pausedReason: conn?.pausedReason ?? null,
       configured: !!process.env["GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY"],
-      dailyChecks: !!process.env["INNGEST_SIGNING_KEY"] && !!process.env["INNGEST_API_KEY"],
+      dailyChecks: !!process.env["INNGEST_SIGNING_KEY"] && !!process.env["INNGEST_EVENT_KEY"],
     };
   });
 

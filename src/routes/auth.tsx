@@ -2,9 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useServerFn } from "@tanstack/react-start";
-import { firebaseConfig } from "@/lib/firebase-config";
-import { exchangeFirebaseToken } from "@/lib/firebaseAuth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +25,6 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const navigate = useNavigate();
-  const exchange = useServerFn(exchangeFirebaseToken);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -76,41 +72,17 @@ function AuthPage() {
 
   async function google() {
     setBusy(true);
-    try {
-      // Google sign-in runs through the Firebase project; the server then opens the SchoolHub session.
-      const [
-        { initializeApp, getApps },
-        { getAuth, GoogleAuthProvider, signInWithPopup, signOut },
-      ] = await Promise.all([import("firebase/app"), import("firebase/auth")]);
-      const app = getApps()[0] ?? initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      const cred = await signInWithPopup(auth, provider);
-      const idToken = await cred.user.getIdToken();
-      await signOut(auth);
-      const result = await exchange({ data: { idToken } });
-      if (!result.ok)
-        throw new Error("Google couldn't confirm this account. Please try another one.");
-      const { error } = await supabase.auth.verifyOtp({
-        token_hash: result.tokenHash,
-        type: "magiclink",
-      });
-      if (error) throw error;
-      navigate({ to: "/dashboard", replace: true });
-    } catch (err) {
-      const code = typeof err === "object" && err !== null && "code" in err ? String(err.code) : "";
-      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
-      if (code === "auth/unauthorized-domain")
-        toast.error(
-          "Google sign-in isn't allowed from this address yet. It must be added to the Firebase authorized domains.",
-        );
-      else if (code === "auth/operation-not-allowed")
-        toast.error("Google sign-in isn't turned on in the Firebase project yet.");
-      else if (code === "auth/popup-blocked")
-        toast.error("Your browser blocked the Google window. Allow pop-ups and try again.");
-      else toast.error(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
+    // Supabase sends the parent to Google and back to this page, which then opens the dashboard.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth` },
+    });
+    if (error) {
+      toast.error(
+        error.message.includes("provider is not enabled")
+          ? "Google sign-in isn't turned on yet."
+          : error.message,
+      );
       setBusy(false);
     }
   }
