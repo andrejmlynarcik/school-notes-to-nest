@@ -9,8 +9,13 @@ import {
   getConnectionForUser,
   markConnection,
 } from "@/lib/appUserConnections.server";
-import { matchingRules, type RuleLike } from "@/lib/rules";
-import { aiActionsSchema, emailImportSchema } from "@/lib/email-import";
+import { gmailSenderFilter, matchingRules, type RuleLike } from "@/lib/rules";
+import {
+  emailImportSchema,
+  parseAiActions,
+  unreadableEmailPost,
+  type AiAction,
+} from "@/lib/email-import";
 
 export const GATEWAY_BASE_URL = "https://connector-gateway.lovable.dev";
 export const GMAIL = "google_mail";
@@ -87,21 +92,11 @@ const ACTION_SCHEMA = {
   },
 } as const;
 
-interface AiAction {
-  kind: "event" | "post" | "task";
-  title: string;
-  details: string;
-  starts_at: string | null;
-  ends_at: string | null;
-  due_date: string | null;
-  child_name: string | null;
-}
-
 export async function extractActions(
   email: { from: string; subject: string; date: string; body: string },
   rules: RuleLike[],
   children: { id: string; name: string }[],
-): Promise<AiAction[]> {
+): Promise<{ actions: AiAction[]; dropped: number } | null> {
   const ruleText = rules
     .map((r) => `- ${r.name}: ${r.instructions || "Create whatever fits best."}`)
     .join("\n");
@@ -118,8 +113,30 @@ export async function extractActions(
   for await (const ev of stream) {
     if (ev.type === "response.output_text.delta") out += ev.delta;
   }
-  const parsed = aiActionsSchema.parse(JSON.parse(out));
-  return parsed.actions;
+  return parseAiActions(out);
+}
+
+/**
+ * Asks the AI for items, retrying once if the answer can't be read. When it still can't be read,
+ * or every item it suggested was invalid, the parent gets a board post pointing at the email,
+ * so one odd email never blocks the queue and is never dropped silently.
+ */
+export async function extractActionsOrFlag(
+  email: { from: string; subject: string; date: string; body: string },
+  rules: RuleLike[],
+  children: { id: string; name: string }[],
+): Promise<AiAction[]> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await extractActions(email, rules, children);
+    if (!result) continue;
+    if (result.dropped > 0) {
+      console.warn(`AI suggested ${result.dropped} invalid item(s) for "${email.subject}"`);
+      if (result.actions.length === 0) return [unreadableEmailPost(email.subject)];
+    }
+    return result.actions;
+  }
+  console.warn(`AI answer could not be read twice for "${email.subject}"; flagging for parent`);
+  return [unreadableEmailPost(email.subject)];
 }
 
 export async function syncUser(userId: string, batchSize = 30): Promise<SyncResult> {
@@ -177,8 +194,9 @@ export async function syncUser(userId: string, batchSize = 30): Promise<SyncResu
     const since = conn.lastSyncAt
       ? `after:${Math.floor(new Date(conn.lastSyncAt).getTime() / 1000) - 86400}`
       : "newer_than:14d";
+    const senders = gmailSenderFilter(rules);
+    const query = `${since} -in:sent${senders ? ` ${senders}` : ""}`;
     for (let page = 0; page < 10; page++) {
-      const query = `${since} -in:sent`;
       const list = (await call(
         `/gmail/v1/users/me/messages?maxResults=100&q=${encodeURIComponent(query)}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`,
       )) as { messages?: { id: string }[]; nextPageToken?: string };
@@ -215,7 +233,7 @@ export async function syncUser(userId: string, batchSize = 30): Promise<SyncResu
       const hits = matchingRules(rules ?? [], email);
       if (hits.length > 0) {
         matched++;
-        const actions = await extractActions(email, hits, children ?? []);
+        const actions = await extractActionsOrFlag(email, hits, children ?? []);
         const defaultChild = hits.find((r) => r.child_id)?.child_id ?? null;
         const rows = actions.map((a) => ({
           user_id: userId,
@@ -306,7 +324,7 @@ export async function importEmail(userId: string, input: unknown) {
       .eq("message_id", id)
       .maybeSingle();
     if (prior) return { matched: true, created: 0 };
-    const actions = await extractActions(email, hits, childrenResult.data);
+    const actions = await extractActionsOrFlag(email, hits, childrenResult.data);
     const rows = actions.map((a) => ({
       ...a,
       child_id:
