@@ -15,8 +15,17 @@ export const Route = createFileRoute("/api/oauth/google/return")({
             ? { success: true, connectorId, code: null }
             : success && code
               ? { success: true, connectorId, code }
-              : { success: false, connectorId, error: error ?? (success ? "Missing code" : "OAuth failed") };
-        const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+              : {
+                  success: false,
+                  connectorId,
+                  error: error ?? (success ? "Missing code" : "OAuth failed"),
+                };
+        const esc = (s: string) =>
+          s
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
         const safeJson = JSON.stringify(result).replace(/<\//g, "<\\/");
         const html = `<!DOCTYPE html><html><head><title>Finishing connection…</title></head><body>
 <p>${result.success ? "Connection complete, closing…" : "Failed: " + esc(("error" in result && result.error) || "Unknown error")}</p>
