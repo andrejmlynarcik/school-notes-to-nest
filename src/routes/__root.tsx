@@ -84,10 +84,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "SchoolHub — the parents' hub for school emails" },
-      { name: "description", content: "SchoolHub reads school emails and turns them into calendar events, board posts and tasks for every child." },
+      {
+        name: "description",
+        content:
+          "SchoolHub reads school emails and turns them into calendar events, board posts and tasks for every child.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "SchoolHub" },
-      { property: "og:description", content: "School emails turned into a family calendar, board and to-do list." },
+      {
+        property: "og:description",
+        content: "School emails turned into a family calendar, board and to-do list.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -99,7 +106,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;600;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;600;700&display=swap",
+      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),

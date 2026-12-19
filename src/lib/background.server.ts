@@ -10,7 +10,11 @@ const PARENT_CHECK_REQUESTED = "schoolhub/parent-check.requested";
 const BACKGROUND_BATCH = 5;
 const MAX_BATCHES_PER_RUN = 20;
 
-interface OutgoingEvent { name: string; data: Record<string, unknown>; id?: string }
+interface OutgoingEvent {
+  name: string;
+  data: Record<string, unknown>;
+  id?: string;
+}
 
 /** Events go through the connector gateway; the app holds no Inngest event key. */
 export async function sendBackgroundEvents(events: OutgoingEvent[]) {
@@ -20,7 +24,11 @@ export async function sendBackgroundEvents(events: OutgoingEvent[]) {
   for (let i = 0; i < events.length; i += 100) {
     const res = await fetch(`${GATEWAY_URL}/e/`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": inngestKey, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${lovableKey}`,
+        "X-Connection-Api-Key": inngestKey,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(events.slice(i, i + 100)),
     });
     if (!res.ok) {
@@ -37,12 +45,22 @@ function build() {
   const inngest = new Inngest({ id: "schoolhub", signingKey });
 
   const dailyFanOut = inngest.createFunction(
-    { id: "daily-email-check", triggers: [{ cron: "26 5 * * *" }, { event: DAILY_CHECK_REQUESTED }], retries: 2 },
+    {
+      id: "daily-email-check",
+      triggers: [{ cron: "26 5 * * *" }, { event: DAILY_CHECK_REQUESTED }],
+      retries: 2,
+    },
     async ({ step, runId }) => {
       const userIds = await step.run("list-connected-parents", () => listSyncableUsers(GMAIL));
       if (userIds.length === 0) return { queued: 0 };
       await step.run("queue-parent-checks", () =>
-        sendBackgroundEvents(userIds.map((userId) => ({ name: PARENT_CHECK_REQUESTED, id: `${runId}:${userId}`, data: { userId } }))),
+        sendBackgroundEvents(
+          userIds.map((userId) => ({
+            name: PARENT_CHECK_REQUESTED,
+            id: `${runId}:${userId}`,
+            data: { userId },
+          })),
+        ),
       );
       return { queued: userIds.length };
     },

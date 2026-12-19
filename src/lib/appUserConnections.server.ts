@@ -5,7 +5,11 @@ async function admin() {
   return supabaseAdmin;
 }
 
-export async function saveConnectionKeyForUser(userId: string, connectorId: string, connectionAPIKey: string) {
+export async function saveConnectionKeyForUser(
+  userId: string,
+  connectorId: string,
+  connectionAPIKey: string,
+) {
   const db = await admin();
   const { error } = await db.from("app_user_connections").upsert(
     {
@@ -39,15 +43,31 @@ export async function getConnectionForUser(userId: string, connectorId: string) 
   };
 }
 
-export async function markConnection(userId: string, connectorId: string, patch: { reconnect_required?: boolean; last_sync_at?: string; sync_paused_reason?: string | null }) {
+export async function markConnection(
+  userId: string,
+  connectorId: string,
+  patch: {
+    reconnect_required?: boolean;
+    last_sync_at?: string;
+    sync_paused_reason?: string | null;
+  },
+) {
   const db = await admin();
-  const { error } = await db.from("app_user_connections").update(patch).eq("user_id", userId).eq("connector_id", connectorId);
+  const { error } = await db
+    .from("app_user_connections")
+    .update(patch)
+    .eq("user_id", userId)
+    .eq("connector_id", connectorId);
   if (error) throw error;
 }
 
 export async function deleteConnection(userId: string, connectorId: string) {
   const db = await admin();
-  const { error } = await db.from("app_user_connections").delete().eq("user_id", userId).eq("connector_id", connectorId);
+  const { error } = await db
+    .from("app_user_connections")
+    .delete()
+    .eq("user_id", userId)
+    .eq("connector_id", connectorId);
   if (error) throw error;
 }
 
@@ -57,7 +77,10 @@ export async function listSyncableUsers(connectorId: string) {
     .from("app_user_connections")
     .select("user_id")
     .eq("connector_id", connectorId)
-    .eq("reconnect_required", false).is("sync_paused_reason", null).order("last_sync_at", { ascending: true, nullsFirst: true }).limit(1000);
+    .eq("reconnect_required", false)
+    .is("sync_paused_reason", null)
+    .order("last_sync_at", { ascending: true, nullsFirst: true })
+    .limit(1000);
   if (error) throw error;
   return (data ?? []).map((r) => r.user_id);
 }

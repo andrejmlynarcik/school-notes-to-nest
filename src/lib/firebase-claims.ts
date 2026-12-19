@@ -1,6 +1,6 @@
 // Decides whether a verified Firebase ID token may open a SchoolHub session.
 // Only Google sign-ins with an email Google has verified are accepted.
-export type FirebaseClaims = {
+export type FirebaseClaims = Record<string, unknown> & {
   email?: unknown;
   email_verified?: unknown;
   firebase?: unknown;

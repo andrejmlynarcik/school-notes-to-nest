@@ -38,7 +38,11 @@ export const rulesQuery = queryOptions({
 export const itemsQuery = queryOptions({
   queryKey: ["items"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("items").select("*").order("created_at", { ascending: false }).limit(500);
+    const { data, error } = await supabase
+      .from("items")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(500);
     if (error) throw error;
     return data;
   },

@@ -1,6 +1,15 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Home, ListChecks, LogOut, Mail, SlidersHorizontal, StickyNote, Users } from "lucide-react";
+import {
+  CalendarDays,
+  Home,
+  ListChecks,
+  LogOut,
+  Mail,
+  SlidersHorizontal,
+  StickyNote,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -37,8 +46,18 @@ function Shell() {
     <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
       <aside className="border-b border-border bg-sidebar md:min-h-screen md:border-b-0 md:border-r">
         <div className="flex items-center justify-between px-5 py-4 md:block md:py-6">
-          <Link to="/dashboard" className="font-display text-2xl font-bold text-primary">SchoolHub</Link>
-          <Button variant="ghost" size="icon" onClick={signOut} className="text-muted-foreground md:hidden" aria-label="Sign out"><LogOut className="h-5 w-5" /></Button>
+          <Link to="/dashboard" className="font-display text-2xl font-bold text-primary">
+            SchoolHub
+          </Link>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={signOut}
+            className="text-muted-foreground md:hidden"
+            aria-label="Sign out"
+          >
+            <LogOut className="h-5 w-5" />
+          </Button>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-3">
           {nav.map((n) => (
@@ -46,12 +65,20 @@ function Shell() {
               key={n.to}
               to={n.to}
               className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
-              activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary" }}
+              activeProps={{
+                className:
+                  "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary",
+              }}
             >
-              <n.icon className="h-4 w-4" />{n.label}
+              <n.icon className="h-4 w-4" />
+              {n.label}
             </Link>
           ))}
-          <Button variant="ghost" onClick={signOut} className="mt-6 hidden items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidebar-accent md:flex">
+          <Button
+            variant="ghost"
+            onClick={signOut}
+            className="mt-6 hidden items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidebar-accent md:flex"
+          >
             <LogOut className="h-4 w-4" /> Sign out
           </Button>
         </nav>

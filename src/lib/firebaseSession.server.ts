@@ -3,7 +3,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { firebaseConfig } from "@/lib/firebase-config";
 import { emailFromFirebaseClaims } from "@/lib/firebase-claims";
 
-const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const JWKS_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
 /** Verifies a Firebase ID token and returns a one-time hash the browser trades for a SchoolHub session. */
 export async function sessionHashFromFirebaseToken(idToken: string): Promise<string | null> {
