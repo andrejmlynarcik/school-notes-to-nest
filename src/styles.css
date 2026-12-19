@@ -128,7 +128,9 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-display);
   }
 }
@@ -138,13 +140,34 @@
   background-size: 18px 18px;
 }
 
-.auth-screen { background: var(--background) url('/images/school-week.png') center bottom / auto 55% no-repeat; }
-.week-banner { min-height: 190px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.auth-screen {
+  background: var(--background) url("/images/school-week.png") center bottom / auto 55% no-repeat;
+}
+.week-banner {
+  min-height: 190px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
 @media (max-width: 639px) {
-  .week-banner { min-height: 150px; padding: 24px 16px; }
-  .week-banner-copy { max-width: 160px; }
-  .week-banner-copy h2 { font-size: 20px; line-height: 1.25; }
-  .week-illustration { object-position: left; }
+  .week-banner {
+    min-height: 150px;
+    padding: 24px 16px;
+  }
+  .week-banner-copy {
+    max-width: 160px;
+  }
+  .week-banner-copy h2 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .week-illustration {
+    object-position: left;
+  }
 }

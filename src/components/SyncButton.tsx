@@ -13,16 +13,21 @@ export function SyncButton() {
     onSuccess: (r) => {
       qc.invalidateQueries();
       if (r.status === "not_connected") toast.info("Connect your email first on the Email page.");
-      else if (r.status === "reconnect") toast.warning("Your email access needs to be renewed on the Email page.");
+      else if (r.status === "reconnect")
+        toast.warning("Your email access needs to be renewed on the Email page.");
       else if (r.status === "busy") toast.info("An email check is already running.");
       else if (r.status === "paused") toast.warning(r.reason);
-      else toast.success(`Checked ${r.scanned} emails · ${r.matched} matched your rules · ${r.created} new items`);
+      else
+        toast.success(
+          `Checked ${r.scanned} emails · ${r.matched} matched your rules · ${r.created} new items`,
+        );
     },
     onError: () => toast.error("Couldn't check email right now. Please try again later."),
   });
   return (
     <Button size="sm" variant="outline" onClick={() => m.mutate()} disabled={m.isPending}>
-      <RefreshCw className={`h-4 w-4 ${m.isPending ? "animate-spin" : ""}`} /> {m.isPending ? "Reading emails…" : "Check email now"}
+      <RefreshCw className={`h-4 w-4 ${m.isPending ? "animate-spin" : ""}`} />{" "}
+      {m.isPending ? "Reading emails…" : "Check email now"}
     </Button>
   );
 }
