@@ -16,4 +16,9 @@ bun run dev            # http://localhost:3000
 
 1. **Supabase**: create a project, then `npx supabase link --project-ref <ref>` and `npx supabase db push` to create the tables. Under Authentication → Providers, turn on Google (with a Google Cloud OAuth client) and add `https://<your-domain>/auth` to the redirect URLs.
 2. **Vercel**: set the variables from `.env.example` under Project → Settings → Environment Variables, and add the Inngest integration.
-3. **Inngest**: after deploying, sync the app at `https://<your-domain>/api/public/inngest`. The daily check runs at 06:30 UK time.
+3. **Inngest**: after deploying, sync the app at `https://<your-domain>/api/public/inngest`.
+4. **Resend**: under Receiving, note your `<id>.resend.app` domain (`INBOUND_EMAIL_DOMAIN`), create an API key (`RESEND_API_KEY`), and add an `email.received` webhook to `https://<your-domain>/api/public/inbound/resend` (its signing secret is `RESEND_WEBHOOK_SECRET`).
+
+## How school email gets in
+
+Each parent gets a private address on the Email page and sets Gmail (or any mail service) to forward school mail to it. Resend calls the webhook, the app queues the email in Inngest, and a background function downloads it, matches the parent's rules and lets the AI create events, posts and tasks. Gmail's forwarding confirmation email shows up on the parent's Board so they can confirm it.

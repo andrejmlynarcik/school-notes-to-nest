@@ -1,64 +1,53 @@
-import { Inngest } from "inngest";
+import { Inngest, NonRetriableError } from "inngest";
 import { serve } from "inngest/edge";
-import { listSyncableUsers } from "@/lib/appUserConnections.server";
-import { GMAIL, syncUser } from "@/lib/sync.server";
+import { processEmail } from "@/lib/email-processing.server";
+import { fetchReceivedEmail } from "@/lib/inbound.server";
 
-export const DAILY_CHECK_REQUESTED = "schoolhub/daily-check.requested";
-const PARENT_CHECK_REQUESTED = "schoolhub/parent-check.requested";
-/** Small batches keep every background step short; the next step continues the backlog. */
-const BACKGROUND_BATCH = 5;
-const MAX_BATCHES_PER_RUN = 20;
+export const EMAIL_RECEIVED = "schoolhub/email.received";
 
 // Reads INNGEST_SIGNING_KEY and INNGEST_EVENT_KEY from the environment (the Vercel Inngest
 // integration sets both).
-const inngest = new Inngest({ id: "schoolhub" });
+export const inngest = new Inngest({ id: "schoolhub" });
+
+export function backgroundConfigured() {
+  return !!process.env["INNGEST_SIGNING_KEY"] && !!process.env["INNGEST_EVENT_KEY"];
+}
+
+/** Queues a forwarded email; the event id makes a repeated webhook delivery a no-op. */
+export async function queueReceivedEmail(userId: string, emailId: string) {
+  await inngest.send({
+    name: EMAIL_RECEIVED,
+    id: `resend:${emailId}`,
+    data: { userId, emailId },
+  });
+}
 
 function build() {
-  if (!process.env["INNGEST_SIGNING_KEY"] || !process.env["INNGEST_EVENT_KEY"]) return null;
+  if (!backgroundConfigured()) return null;
 
-  const dailyFanOut = inngest.createFunction(
+  // Forwarded emails are organised in the background so the webhook answers at once, and a
+  // failed AI call is retried instead of lost. One email at a time per parent.
+  const organiseEmail = inngest.createFunction(
     {
-      id: "daily-email-check",
-      triggers: [{ cron: "TZ=Europe/London 30 6 * * *" }, { event: DAILY_CHECK_REQUESTED }],
-      retries: 2,
-    },
-    async ({ step, runId }) => {
-      const userIds = await step.run("list-connected-parents", () => listSyncableUsers(GMAIL));
-      if (userIds.length === 0) return { queued: 0 };
-      await step.sendEvent(
-        "queue-parent-checks",
-        userIds.map((userId) => ({
-          name: PARENT_CHECK_REQUESTED,
-          id: `${runId}:${userId}`,
-          data: { userId },
-        })),
-      );
-      return { queued: userIds.length };
-    },
-  );
-
-  const parentCheck = inngest.createFunction(
-    {
-      id: "parent-email-check",
-      triggers: [{ event: PARENT_CHECK_REQUESTED }],
-      retries: 2,
+      id: "organise-forwarded-email",
+      triggers: [{ event: EMAIL_RECEIVED }],
+      retries: 4,
       concurrency: [{ limit: 1, key: "event.data.userId" }, { limit: 5 }],
     },
     async ({ event, step }) => {
-      const userId = (event.data as { userId?: unknown }).userId;
-      if (typeof userId !== "string") return { status: "invalid" };
-      let created = 0;
-      for (let i = 0; i < MAX_BATCHES_PER_RUN; i++) {
-        const result = await step.run(`check-batch-${i}`, () => syncUser(userId, BACKGROUND_BATCH));
-        if (result.status !== "ok") return { status: result.status, created };
-        created += result.created;
-        if (!result.more) break;
-      }
-      return { status: "ok", created };
+      const { userId, emailId } = event.data as { userId?: unknown; emailId?: unknown };
+      if (typeof userId !== "string" || typeof emailId !== "string")
+        throw new NonRetriableError("Event is missing userId or emailId");
+      const received = await step.run("download-email", () => fetchReceivedEmail(emailId));
+      return step.run("organise-email", () =>
+        processEmail(userId, received.email, `resend:${emailId}`, {
+          senderVerified: received.senderVerified,
+        }),
+      );
     },
   );
 
-  return serve({ client: inngest, functions: [dailyFanOut, parentCheck] });
+  return serve({ client: inngest, functions: [organiseEmail] });
 }
 
 let handler: ReturnType<typeof build> | undefined;

@@ -3,7 +3,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { isAfter, startOfDay } from "date-fns";
 import { childrenQuery, itemsQuery } from "@/lib/data";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
-import { SyncButton } from "@/components/SyncButton";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -39,11 +38,7 @@ function Dashboard() {
   const posts = items.filter((i) => i.kind === "post").slice(0, 4);
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="This week"
-        subtitle="Everything the school sent, sorted."
-        action={<SyncButton />}
-      />
+      <PageHeader title="This week" subtitle="Everything the school sent, sorted." />
       <section className="week-banner mb-8 relative overflow-hidden py-8 pl-6 pr-24 sm:px-8 sm:py-10">
         <img
           src="/images/school-week.png"

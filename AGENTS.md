@@ -9,8 +9,8 @@ SchoolHub runs on Vercel with its own Supabase project and Inngest. It is no lon
 
 ## Application architecture
 - Keep family data behind the authenticated TanStack layout and owner-scoped RLS; each parent must see only their own records.
-- Store per-user email connection keys encrypted in the server-only connection table; the browser must never receive credentials.
+- School email arrives by forwarding to a per-parent address (`inbound_addresses`) through Resend's signed webhook; SchoolHub never holds mailbox credentials.
 - Use server-side streaming AI calls plus schema validation and transactional email completion; concurrent or repeated imports must not duplicate items.
 - Acquire a database lease before email processing. A matched email the AI can't organise becomes a board post for the parent instead of blocking the queue.
-- Do not run daily AI fan-outs inside short HTTP callbacks; daily email checks run as Inngest functions served at /api/public/inngest, one small batch per step, so each step stays short and retries safely.
+- Do not run AI calls inside the webhook: it only queues an Inngest event; the function served at /api/public/inngest downloads and organises the email with retries.
 - Google sign-in uses Supabase Auth's Google provider.
