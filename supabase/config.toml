@@ -1,1 +1,3 @@
-project_id = "btvtlvajxvqjhjbtyyir"
+# Set this to your own Supabase project's reference id (Settings → General),
+# then `npx supabase link --project-ref <id>` and `npx supabase db push`.
+project_id = "schoolhub"

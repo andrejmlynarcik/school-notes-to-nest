@@ -22,7 +22,6 @@ import { Route as AuthenticatedRulesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as ApiPublicInngestRouteImport } from './routes/api/public/inngest'
 import { Route as ApiOauthGoogleReturnRouteImport } from './routes/api/oauth/google/return'
-import { Route as ApiPublicJobsDailySyncRouteImport } from './routes/api/public/jobs/daily-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,11 +87,6 @@ const ApiOauthGoogleReturnRoute = ApiOauthGoogleReturnRouteImport.update({
   path: '/api/oauth/google/return',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicJobsDailySyncRoute = ApiPublicJobsDailySyncRouteImport.update({
-  id: '/api/public/jobs/daily-sync',
-  path: '/api/public/jobs/daily-sync',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -107,7 +101,6 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof AuthenticatedTasksRoute
   '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
-  '/api/public/jobs/daily-sync': typeof ApiPublicJobsDailySyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,7 +115,6 @@ export interface FileRoutesByTo {
   '/tasks': typeof AuthenticatedTasksRoute
   '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
-  '/api/public/jobs/daily-sync': typeof ApiPublicJobsDailySyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,7 +131,6 @@ export interface FileRoutesById {
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
-  '/api/public/jobs/daily-sync': typeof ApiPublicJobsDailySyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,7 +147,6 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/api/public/inngest'
     | '/api/oauth/google/return'
-    | '/api/public/jobs/daily-sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -171,7 +161,6 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/api/public/inngest'
     | '/api/oauth/google/return'
-    | '/api/public/jobs/daily-sync'
   id:
     | '__root__'
     | '/'
@@ -187,7 +176,6 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks'
     | '/api/public/inngest'
     | '/api/oauth/google/return'
-    | '/api/public/jobs/daily-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,7 +185,6 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicInngestRoute: typeof ApiPublicInngestRoute
   ApiOauthGoogleReturnRoute: typeof ApiOauthGoogleReturnRoute
-  ApiPublicJobsDailySyncRoute: typeof ApiPublicJobsDailySyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -293,13 +280,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOauthGoogleReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/jobs/daily-sync': {
-      id: '/api/public/jobs/daily-sync'
-      path: '/api/public/jobs/daily-sync'
-      fullPath: '/api/public/jobs/daily-sync'
-      preLoaderRoute: typeof ApiPublicJobsDailySyncRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -333,7 +313,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicInngestRoute: ApiPublicInngestRoute,
   ApiOauthGoogleReturnRoute: ApiOauthGoogleReturnRoute,
-  ApiPublicJobsDailySyncRoute: ApiPublicJobsDailySyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

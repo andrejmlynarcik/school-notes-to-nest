@@ -1,39 +1,16 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
+# Working on SchoolHub
 
-## What Lovable manages
+SchoolHub runs on Vercel with its own Supabase project and Inngest. It is no longer edited in Lovable.
 
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
-
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
-- **Generated files.** Do not edit a file whose header says it is automatically
-  generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `get_connector_setup_url` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
-<!-- LOVABLE:END -->
-
+## Rules
+- Database changes go in a new file under `supabase/migrations/`; never edit one that has been applied. Regenerate `src/integrations/supabase/types.ts` with `npx supabase gen types typescript --linked`.
+- Secrets live in Vercel's environment variables (see `.env.example`). Never commit secret values, and never expose a server secret with a `VITE_` prefix.
+- Run `bun run test`, `npx tsc --noEmit` and `bun run lint` before pushing.
 
 ## Application architecture
 - Keep family data behind the authenticated TanStack layout and owner-scoped RLS; each parent must see only their own records.
 - Store per-user email connection keys encrypted in the server-only connection table; the browser must never receive credentials.
 - Use server-side streaming AI calls plus schema validation and transactional email completion; concurrent or repeated imports must not duplicate items.
-- Acquire a database lease before email processing; preserve pending work and stop on denied or ambiguous AI outcomes.
-- Do not run daily AI fan-outs inside short HTTP schedule callbacks; daily email checks run as Inngest functions served at /api/public/inngest, one small batch per step, so each step stays short and retries safely.
-- Google sign-in runs through Firebase in the browser; the server verifies the Firebase ID token and opens a Lovable Cloud session for the same email, because accounts and RLS stay on Cloud auth.
+- Acquire a database lease before email processing. A matched email the AI can't organise becomes a board post for the parent instead of blocking the queue.
+- Do not run daily AI fan-outs inside short HTTP callbacks; daily email checks run as Inngest functions served at /api/public/inngest, one small batch per step, so each step stays short and retries safely.
+- Google sign-in uses Supabase Auth's Google provider.

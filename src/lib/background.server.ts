@@ -3,64 +3,35 @@ import { serve } from "inngest/edge";
 import { listSyncableUsers } from "@/lib/appUserConnections.server";
 import { GMAIL, syncUser } from "@/lib/sync.server";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/inngest";
 export const DAILY_CHECK_REQUESTED = "schoolhub/daily-check.requested";
 const PARENT_CHECK_REQUESTED = "schoolhub/parent-check.requested";
 /** Small batches keep every background step short; the next step continues the backlog. */
 const BACKGROUND_BATCH = 5;
 const MAX_BATCHES_PER_RUN = 20;
 
-interface OutgoingEvent {
-  name: string;
-  data: Record<string, unknown>;
-  id?: string;
-}
-
-/** Events go through the connector gateway; the app holds no Inngest event key. */
-export async function sendBackgroundEvents(events: OutgoingEvent[]) {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const inngestKey = process.env["INNGEST_API_KEY"];
-  if (!lovableKey || !inngestKey) throw new Error("Background service is not connected");
-  for (let i = 0; i < events.length; i += 100) {
-    const res = await fetch(`${GATEWAY_URL}/e/`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${lovableKey}`,
-        "X-Connection-Api-Key": inngestKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(events.slice(i, i + 100)),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      console.error(`Background event request failed [${res.status}]: ${body}`);
-      throw new Error(`Background event request failed [${res.status}]: ${body}`);
-    }
-  }
-}
+// Reads INNGEST_SIGNING_KEY and INNGEST_EVENT_KEY from the environment (the Vercel Inngest
+// integration sets both).
+const inngest = new Inngest({ id: "schoolhub" });
 
 function build() {
-  const signingKey = process.env["INNGEST_SIGNING_KEY"];
-  if (!signingKey) return null;
-  const inngest = new Inngest({ id: "schoolhub", signingKey });
+  if (!process.env["INNGEST_SIGNING_KEY"] || !process.env["INNGEST_EVENT_KEY"]) return null;
 
   const dailyFanOut = inngest.createFunction(
     {
       id: "daily-email-check",
-      triggers: [{ cron: "26 5 * * *" }, { event: DAILY_CHECK_REQUESTED }],
+      triggers: [{ cron: "TZ=Europe/London 30 6 * * *" }, { event: DAILY_CHECK_REQUESTED }],
       retries: 2,
     },
     async ({ step, runId }) => {
       const userIds = await step.run("list-connected-parents", () => listSyncableUsers(GMAIL));
       if (userIds.length === 0) return { queued: 0 };
-      await step.run("queue-parent-checks", () =>
-        sendBackgroundEvents(
-          userIds.map((userId) => ({
-            name: PARENT_CHECK_REQUESTED,
-            id: `${runId}:${userId}`,
-            data: { userId },
-          })),
-        ),
+      await step.sendEvent(
+        "queue-parent-checks",
+        userIds.map((userId) => ({
+          name: PARENT_CHECK_REQUESTED,
+          id: `${runId}:${userId}`,
+          data: { userId },
+        })),
       );
       return { queued: userIds.length };
     },
