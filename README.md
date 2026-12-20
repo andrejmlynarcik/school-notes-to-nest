@@ -22,3 +22,5 @@ bun run dev            # http://localhost:3000
 ## How school email gets in
 
 Each parent gets a private address on the Email page and sets Gmail (or any mail service) to forward school mail to it. Resend calls the webhook, the app queues the email in Inngest, and a background function downloads it, matches the parent's rules and lets the AI create events, posts and tasks. Gmail's forwarding confirmation email shows up on the parent's Board so they can confirm it.
+
+General school notices and events that name no child are published once to the **School** page, which every signed-in parent can see. Parents add the ones they want to their own calendar and pick a child.

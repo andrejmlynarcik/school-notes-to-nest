@@ -19,6 +19,7 @@ import { Route as AuthenticatedChildrenRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedRulesRouteImport } from './routes/_authenticated/rules'
+import { Route as AuthenticatedSchoolRouteImport } from './routes/_authenticated/school'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as ApiPublicInngestRouteImport } from './routes/api/public/inngest'
 import { Route as ApiOauthGoogleReturnRouteImport } from './routes/api/oauth/google/return'
@@ -73,6 +74,11 @@ const AuthenticatedRulesRoute = AuthenticatedRulesRouteImport.update({
   path: '/rules',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSchoolRoute = AuthenticatedSchoolRouteImport.update({
+  id: '/school',
+  path: '/school',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/rules': typeof AuthenticatedRulesRoute
+  '/school': typeof AuthenticatedSchoolRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/rules': typeof AuthenticatedRulesRoute
+  '/school': typeof AuthenticatedSchoolRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/rules': typeof AuthenticatedRulesRoute
+  '/_authenticated/school': typeof AuthenticatedSchoolRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/api/public/inngest': typeof ApiPublicInngestRoute
   '/api/oauth/google/return': typeof ApiOauthGoogleReturnRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/inbox'
     | '/rules'
+    | '/school'
     | '/tasks'
     | '/api/public/inngest'
     | '/api/oauth/google/return'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/inbox'
     | '/rules'
+    | '/school'
     | '/tasks'
     | '/api/public/inngest'
     | '/api/oauth/google/return'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/inbox'
     | '/_authenticated/rules'
+    | '/_authenticated/school'
     | '/_authenticated/tasks'
     | '/api/public/inngest'
     | '/api/oauth/google/return'
@@ -272,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRulesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/school': {
+      id: '/_authenticated/school'
+      path: '/school'
+      fullPath: '/school'
+      preLoaderRoute: typeof AuthenticatedSchoolRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tasks': {
       id: '/_authenticated/tasks'
       path: '/tasks'
@@ -310,6 +329,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedRulesRoute: typeof AuthenticatedRulesRoute
+  AuthenticatedSchoolRoute: typeof AuthenticatedSchoolRoute
   AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
 }
 
@@ -320,6 +340,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedRulesRoute: AuthenticatedRulesRoute,
+  AuthenticatedSchoolRoute: AuthenticatedSchoolRoute,
   AuthenticatedTasksRoute: AuthenticatedTasksRoute,
 }
 

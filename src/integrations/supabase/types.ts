@@ -95,6 +95,7 @@ export type Database = {
           kind: string
           source_from: string | null
           source_message_id: string | null
+          school_item_id: string | null
           source_subject: string | null
           starts_at: string | null
           title: string
@@ -110,6 +111,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind: string
+          school_item_id?: string | null
           source_from?: string | null
           source_message_id?: string | null
           source_subject?: string | null
@@ -126,6 +128,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind?: string
+          school_item_id?: string | null
           source_from?: string | null
           source_message_id?: string | null
           source_subject?: string | null
@@ -141,7 +144,70 @@ export type Database = {
             referencedRelation: "children"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "items_school_item_id_fkey"
+            columns: ["school_item_id"]
+            isOneToOne: false
+            referencedRelation: "school_items"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      school_emails: {
+        Row: {
+          fingerprint: string
+          published_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          fingerprint: string
+          published_at?: string
+        }
+        Update: {
+          fingerprint?: string
+          published_at?: string
+        }
+        Relationships: []
+      }
+      school_items: {
+        Row: {
+          created_at: string
+          details: string | null
+          due_date: string | null
+          ends_at: string | null
+          id: string
+          kind: string
+          source_from: string | null
+          source_subject: string | null
+          starts_at: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: string | null
+          due_date?: string | null
+          ends_at?: string | null
+          id?: string
+          kind: string
+          source_from?: string | null
+          source_subject?: string | null
+          starts_at?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          due_date?: string | null
+          ends_at?: string | null
+          id?: string
+          kind?: string
+          source_from?: string | null
+          source_subject?: string | null
+          starts_at?: string | null
+          title?: string
+        }
+        Relationships: []
       }
       processed_emails: {
         Row: {
@@ -218,6 +284,10 @@ export type Database = {
       }
       finish_school_email: {
         Args: { p_items: Json; p_message: string; p_user: string }
+        Returns: number
+      }
+      publish_school_items: {
+        Args: { p_fingerprint: string; p_items: Json }
         Returns: number
       }
     }
