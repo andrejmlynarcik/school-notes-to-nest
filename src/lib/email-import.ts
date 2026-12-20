@@ -6,13 +6,46 @@ export const emailImportSchema = z.object({
   body: z.string().trim().min(1).max(30000),
   date: z.string().datetime({ offset: true }),
 });
+/** The Europe/London offset ("+00:00" or "+01:00") on a given day and time. */
+function londonOffset(local: string): string {
+  const guess = new Date(`${local}Z`);
+  const name = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    timeZoneName: "shortOffset",
+  })
+    .formatToParts(guess)
+    .find((p) => p.type === "timeZoneName")?.value;
+  return name === "GMT+1" ? "+01:00" : "+00:00";
+}
+
+/**
+ * A date-time from the AI. Models often leave out the offset ("2027-01-05T09:00") or give only a
+ * day ("2027-01-05"); both are read as UK time rather than dropping the item.
+ */
+export function normalizeAiDateTime(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const v = value.trim().replace(" ", "T");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T00:00:00${londonOffset(`${v}T00:00:00`)}`;
+  const m = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?$/.exec(v);
+  if (m) {
+    const local = `${m[1]}${m[2] ?? ":00"}`;
+    return `${local}${londonOffset(local)}`;
+  }
+  return v;
+}
+
+const aiDateTime = z.preprocess(
+  normalizeAiDateTime,
+  z.string().datetime({ offset: true }).nullable(),
+);
+
 export const aiActionSchema = z
   .object({
     kind: z.enum(["event", "post", "task"]),
     title: z.string().min(1).max(300),
     details: z.string().max(12000),
-    starts_at: z.string().datetime({ offset: true }).nullable(),
-    ends_at: z.string().datetime({ offset: true }).nullable(),
+    starts_at: aiDateTime,
+    ends_at: aiDateTime,
     due_date: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)

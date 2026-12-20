@@ -290,8 +290,9 @@ export async function processEmail(
         const schoolFrom = fromSchool ? email.from : (original ?? "");
         const { school, family } = splitActions(actions, canPublish);
         if (school.length > 0) {
-          // Published before this parent's email is marked done; a retry finds the fingerprint
-          // and publishes nothing twice.
+          // Published before this parent's email is marked done. The database skips any item
+          // already published for this fingerprint, so a retry or a second parent's forward
+          // adds only the items that are new (for example another class's events).
           const { data: n, error: publishError } = await db.rpc("publish_school_items", {
             p_fingerprint: await schoolEmailFingerprint(email),
             p_items: school.map((a) => ({

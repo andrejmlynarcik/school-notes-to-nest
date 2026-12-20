@@ -17,8 +17,10 @@ export const DEFAULT_ORDER: ProviderId[] = ["groq", "gemini", "openrouter", "clo
 
 const DEFAULT_MODELS: Record<ProviderId, string> = {
   groq: "openai/gpt-oss-120b",
-  gemini: "gemini-2.5-flash",
-  openrouter: "openai/gpt-oss-120b",
+  // gemini-2.5-flash is closed to new API keys (404 since late 2026).
+  gemini: "gemini-3.5-flash-lite",
+  // A free model (supports structured outputs): works on an OpenRouter account without credits.
+  openrouter: "z-ai/glm-5.3:free",
   cloudflare: "@cf/openai/gpt-oss-120b",
 };
 
@@ -97,6 +99,19 @@ type ResponseFormat =
   | { type: "json_object" }
   | null;
 
+/**
+ * Output room and reasoning effort per provider. gpt-oss spends most of its tokens reasoning, so it
+ * is asked to reason briefly. Workers AI stops at 256 tokens unless told otherwise. Groq is left on
+ * its own default: its free tier counts max_tokens against an 8,000 tokens-per-minute limit.
+ */
+export function requestLimits(p: Pick<Provider, "id" | "model">): Record<string, unknown> {
+  const gptOss = p.model.includes("gpt-oss");
+  return {
+    ...(p.id === "groq" ? {} : { max_tokens: 8192 }),
+    ...(gptOss && p.id !== "cloudflare" ? { reasoning_effort: "low" } : {}),
+  };
+}
+
 async function callOnce(
   p: Provider,
   messages: { role: "system" | "user"; content: string }[],
@@ -110,6 +125,7 @@ async function callOnce(
       model: p.model,
       messages,
       temperature: 0,
+      ...requestLimits(p),
       ...(format ? { response_format: format } : {}),
     }),
     signal: AbortSignal.timeout(60_000),
