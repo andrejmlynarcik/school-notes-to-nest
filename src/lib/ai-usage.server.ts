@@ -13,6 +13,7 @@ export async function recordAiCall(a: AiAttempt & { userId: string | null }): Pr
       prompt_tokens: a.promptTokens,
       completion_tokens: a.completionTokens,
       duration_ms: a.durationMs,
+      error: a.error,
     });
     if (error) console.warn("Could not log AI call:", error.message);
   } catch (e) {
