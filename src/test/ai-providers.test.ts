@@ -4,6 +4,7 @@ import {
   completeJson,
   configuredProviders,
   extractJsonText,
+  requestLimits,
 } from "@/lib/ai.server";
 
 const all = {
@@ -30,7 +31,7 @@ describe("provider settings", () => {
       GEMINI_MODEL: "gemini-x",
     });
     expect(ps.map((p) => [p.id, p.model])).toEqual([
-      ["openrouter", "openai/gpt-oss-120b"],
+      ["openrouter", "openai/gpt-oss-120b:free"],
       ["gemini", "gemini-x"],
     ]);
   });
@@ -112,5 +113,24 @@ describe("usage reporting", () => {
       { provider: "groq", ok: false, promptTokens: null },
       { provider: "gemini", ok: true, promptTokens: 120 },
     ]);
+  });
+});
+
+describe("request limits", () => {
+  it("gives Workers AI room to answer and asks gpt-oss to reason briefly", () => {
+    expect(requestLimits({ id: "cloudflare", model: "@cf/openai/gpt-oss-120b" })).toEqual({
+      max_tokens: 8192,
+    });
+    expect(requestLimits({ id: "openrouter", model: "openai/gpt-oss-120b:free" })).toEqual({
+      max_tokens: 8192,
+      reasoning_effort: "low",
+    });
+    // Groq's free tier counts max_tokens against its per-minute limit, so it is not sent.
+    expect(requestLimits({ id: "groq", model: "openai/gpt-oss-120b" })).toEqual({
+      reasoning_effort: "low",
+    });
+    expect(requestLimits({ id: "gemini", model: "gemini-3.5-flash-lite" })).toEqual({
+      max_tokens: 8192,
+    });
   });
 });

@@ -9,7 +9,7 @@ import {
 } from "@/lib/forms";
 import { adminEmails, isAdminClaims } from "@/lib/admin";
 import { mergeVisibleItems, type Item, type SchoolItem } from "@/lib/data";
-import { aiActionSchema } from "@/lib/email-import";
+import { aiActionSchema, normalizeAiDateTime } from "@/lib/email-import";
 
 const children = [{ id: "ann", class_name: "Year 4", class_form: "4R" }];
 
@@ -93,5 +93,33 @@ describe("shared items on the parent's pages", () => {
     const merged = mergeVisibleItems(own, [school("a"), school("b")]);
     expect(merged.map((i) => i.id)).toEqual(["mine", "school:a"]);
     expect(merged[1]).toMatchObject({ shared: true, source_subject: null, child_id: null });
+  });
+});
+
+describe("AI dates", () => {
+  it("reads dates without an offset as UK time instead of dropping the item", () => {
+    expect(normalizeAiDateTime("2027-01-05T09:00")).toBe("2027-01-05T09:00:00+00:00");
+    expect(normalizeAiDateTime("2027-06-05 09:30:00")).toBe("2027-06-05T09:30:00+01:00");
+    expect(normalizeAiDateTime("2027-01-05")).toBe("2027-01-05T00:00:00+00:00");
+    expect(normalizeAiDateTime("2027-01-05T09:00:00Z")).toBe("2027-01-05T09:00:00Z");
+    expect(normalizeAiDateTime(null)).toBeNull();
+  });
+  it("keeps a 6R event whose time has no offset", () => {
+    const a = aiActionSchema.parse({
+      kind: "event",
+      title: "6R class assembly",
+      details: "",
+      starts_at: "2027-01-15T09:00",
+      ends_at: null,
+      due_date: null,
+      child_name: null,
+      class_form: "6R",
+      audience: "school",
+    });
+    expect(a).toMatchObject({
+      class_form: "6R",
+      form: null,
+      starts_at: "2027-01-15T09:00:00+00:00",
+    });
   });
 });

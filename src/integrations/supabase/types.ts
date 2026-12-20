@@ -222,6 +222,7 @@ export type Database = {
       }
       school_items: {
         Row: {
+          fingerprint: string | null
           class_form: string | null
           form: string | null
           created_at: string
@@ -237,6 +238,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          fingerprint?: string | null
           class_form?: string | null
           form?: string | null
           created_at?: string
@@ -251,6 +253,7 @@ export type Database = {
           title: string
         }
         Update: {
+          fingerprint?: string | null
           class_form?: string | null
           form?: string | null
           created_at?: string
