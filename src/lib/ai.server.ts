@@ -1,0 +1,176 @@
+// One OpenAI-compatible chat call, tried across Groq, Gemini, OpenRouter and Cloudflare Workers AI
+// in the order AI_PROVIDERS gives. A provider without a key is skipped; one that is down,
+// rate-limited or refuses the request hands over to the next.
+
+export type ProviderId = "groq" | "gemini" | "openrouter" | "cloudflare";
+
+export interface Provider {
+  id: ProviderId;
+  url: string;
+  apiKey: string;
+  model: string;
+}
+
+type Env = Record<string, string | undefined>;
+
+export const DEFAULT_ORDER: ProviderId[] = ["groq", "gemini", "openrouter", "cloudflare"];
+
+const DEFAULT_MODELS: Record<ProviderId, string> = {
+  groq: "openai/gpt-oss-120b",
+  gemini: "gemini-2.5-flash",
+  openrouter: "openai/gpt-oss-120b",
+  cloudflare: "@cf/openai/gpt-oss-120b",
+};
+
+function provider(id: ProviderId, env: Env): Provider | null {
+  const model = env[`${id.toUpperCase()}_MODEL`]?.trim() || DEFAULT_MODELS[id];
+  switch (id) {
+    case "groq": {
+      const apiKey = env["GROQ_API_KEY"];
+      return apiKey
+        ? { id, apiKey, model, url: "https://api.groq.com/openai/v1/chat/completions" }
+        : null;
+    }
+    case "gemini": {
+      const apiKey = env["GEMINI_API_KEY"];
+      return apiKey
+        ? {
+            id,
+            apiKey,
+            model,
+            url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+          }
+        : null;
+    }
+    case "openrouter": {
+      const apiKey = env["OPENROUTER_API_KEY"];
+      return apiKey
+        ? { id, apiKey, model, url: "https://openrouter.ai/api/v1/chat/completions" }
+        : null;
+    }
+    case "cloudflare": {
+      const apiKey = env["CLOUDFLARE_API_TOKEN"];
+      const account = env["CLOUDFLARE_ACCOUNT_ID"];
+      return apiKey && account
+        ? {
+            id,
+            apiKey,
+            model,
+            url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/ai/v1/chat/completions`,
+          }
+        : null;
+    }
+  }
+}
+
+/** The providers with keys, in AI_PROVIDERS order (default groq, gemini, openrouter, cloudflare). */
+export function configuredProviders(env: Env = process.env): Provider[] {
+  const order = (env["AI_PROVIDERS"] ?? "")
+    .split(",")
+    .map((p) => p.trim().toLowerCase())
+    .filter((p): p is ProviderId => (DEFAULT_ORDER as string[]).includes(p));
+  const ids = [...new Set(order.length ? order : DEFAULT_ORDER)];
+  return ids.map((id) => provider(id, env)).filter((p): p is Provider => p !== null);
+}
+
+export class AiUnavailableError extends Error {
+  constructor(public failures: string[]) {
+    super(
+      failures.length
+        ? `No AI provider answered: ${failures.join("; ")}`
+        : "No AI provider is configured. Set GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY or CLOUDFLARE_API_TOKEN.",
+    );
+  }
+}
+
+/** Pulls the JSON object out of a reply that may be wrapped in a ```json fence or prose. */
+export function extractJsonText(text: string): string {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)?.[1];
+  const candidate = (fenced ?? text).trim();
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  return start >= 0 && end > start ? candidate.slice(start, end + 1) : candidate;
+}
+
+type ResponseFormat =
+  | { type: "json_schema"; json_schema: { name: string; schema: object; strict: boolean } }
+  | { type: "json_object" }
+  | null;
+
+async function callOnce(
+  p: Provider,
+  messages: { role: "system" | "user"; content: string }[],
+  format: ResponseFormat,
+  fetchImpl: typeof fetch,
+) {
+  const res = await fetchImpl(p.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${p.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: p.model,
+      messages,
+      temperature: 0,
+      ...(format ? { response_format: format } : {}),
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  const text = await res.text();
+  if (!res.ok) return { ok: false as const, status: res.status, error: text.slice(0, 300) };
+  const content = (JSON.parse(text) as { choices?: { message?: { content?: string | null } }[] })
+    .choices?.[0]?.message?.content;
+  return content
+    ? { ok: true as const, content }
+    : { ok: false as const, status: 502, error: "empty reply" };
+}
+
+/**
+ * Asks for a JSON reply. Tries each provider in turn, starting `startAt` places into the list so
+ * a retry goes to a different provider. On each provider it asks for the JSON schema first and,
+ * if the provider rejects that request shape (HTTP 400), for plain JSON with the schema in the prompt.
+ */
+export async function completeJson(
+  opts: { system: string; user: string; schemaName: string; schema: object },
+  {
+    startAt = 0,
+    env = process.env,
+    fetchImpl = fetch,
+  }: { startAt?: number; env?: Env; fetchImpl?: typeof fetch } = {},
+): Promise<{ text: string; provider: ProviderId }> {
+  const providers = configuredProviders(env);
+  if (providers.length === 0) throw new AiUnavailableError([]);
+  const ordered = providers.map((_, i) => providers[(i + startAt) % providers.length]!);
+  const failures: string[] = [];
+  const schemaHint = `\n\nReply with only a JSON object that matches this JSON Schema:\n${JSON.stringify(opts.schema)}`;
+  for (const p of ordered) {
+    const formats: ResponseFormat[] = [
+      {
+        type: "json_schema",
+        json_schema: { name: opts.schemaName, schema: opts.schema, strict: true },
+      },
+      { type: "json_object" },
+      null,
+    ];
+    for (const format of formats) {
+      const messages = [
+        {
+          role: "system" as const,
+          content: opts.system + (format?.type === "json_schema" ? "" : schemaHint),
+        },
+        { role: "user" as const, content: opts.user },
+      ];
+      try {
+        const r = await callOnce(p, messages, format, fetchImpl);
+        if (r.ok) return { text: extractJsonText(r.content), provider: p.id };
+        failures.push(`${p.id} ${r.status}`);
+        console.warn(`AI provider ${p.id} (${p.model}) failed [${r.status}]: ${r.error}`);
+        // Only a rejected request shape is worth retrying on the same provider.
+        if (r.status !== 400) break;
+      } catch (e) {
+        failures.push(`${p.id} ${e instanceof Error ? e.name : "error"}`);
+        console.warn(`AI provider ${p.id} (${p.model}) failed:`, e);
+        break;
+      }
+    }
+  }
+  throw new AiUnavailableError(failures);
+}

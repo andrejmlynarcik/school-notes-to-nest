@@ -4,5 +4,5 @@
 - [x] Paste an email from any inbox for AI sorting.
 - [x] Moved off Lovable: Vercel hosting, own Supabase project, Supabase Google sign-in, own Inngest.
 - [x] School email arrives by forwarding to a private per-parent address (Resend inbound).
-- [ ] Replace the Lovable AI gateway with our own AI provider key.
+- [x] AI on Groq, Gemini, OpenRouter and Cloudflare Workers AI with fallback (no Lovable).
 - [ ] Go live: Supabase project, Vercel variables, Inngest sync, Resend webhook, Gmail filter for parentmail.co.uk.

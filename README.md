@@ -2,7 +2,7 @@
 
 Build application that will serve as parents hub for the Notifications from school. It should be able to connect to email service and at least once a day connect, parse emails based on the rules with AI and create calendar events or create a post on the board, perhaps task. Yiu should be able to login and add more children if needed.
 
-Built with TanStack Start, Supabase and Inngest, hosted on Vercel. It started in Lovable and has since moved off it.
+Built with TanStack Start, Supabase and Inngest, hosted on Vercel. AI runs on Groq, Gemini, OpenRouter or Cloudflare Workers AI, with automatic fallback between them. It started in Lovable and has since moved off it.
 
 ## Development
 
@@ -15,7 +15,7 @@ bun run dev            # http://localhost:3000
 ## Setting up a new environment
 
 1. **Supabase**: create a project, then `npx supabase link --project-ref <ref>` and `npx supabase db push` to create the tables. Under Authentication → Providers, turn on Google (with a Google Cloud OAuth client) and add `https://<your-domain>/auth` to the redirect URLs.
-2. **Vercel**: set the variables from `.env.example` under Project → Settings → Environment Variables, and add the Inngest integration.
+2. **Vercel**: set the variables from `.env.example` (at least one AI provider key) under Project → Settings → Environment Variables, and add the Inngest integration.
 3. **Inngest**: after deploying, sync the app at `https://<your-domain>/api/public/inngest`.
 4. **Resend**: under Receiving, note your `<id>.resend.app` domain (`INBOUND_EMAIL_DOMAIN`), create an API key (`RESEND_API_KEY`), and add an `email.received` webhook to `https://<your-domain>/api/public/inbound/resend` (its signing secret is `RESEND_WEBHOOK_SECRET`).
 
