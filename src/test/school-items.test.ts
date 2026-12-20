@@ -15,6 +15,7 @@ const action = (over: Partial<AiAction>): AiAction => ({
   ends_at: null,
   due_date: null,
   child_name: null,
+  form: null,
   audience: "school",
   ...over,
 });

@@ -10,6 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SCHOOL_FORMS, formColor, normalizeForm } from "@/lib/forms";
+
+const NO_FORM = "none";
 
 export const Route = createFileRoute("/_authenticated/children")({
   head: () => ({
@@ -32,6 +42,7 @@ function Children() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Child | null>(null);
   const [color, setColor] = useState("sky");
+  const [form, setForm] = useState<string>(NO_FORM);
   const save = useMutation({
     mutationFn: async (f: FormData) => {
       const { data } = await supabase.auth.getUser();
@@ -40,7 +51,7 @@ function Children() {
         user_id: data.user.id,
         name: String(f.get("name") ?? "").trim(),
         school: String(f.get("school") ?? "") || null,
-        class_name: String(f.get("class") ?? "") || null,
+        class_name: form === NO_FORM ? null : form,
         color,
       };
       if (!row.name) throw new Error("Enter your child's name");
@@ -70,6 +81,8 @@ function Children() {
   const edit = (c: Child | null) => {
     setEditing(c);
     setColor(c?.color ?? "sky");
+    // An older free-text class such as "Y4" becomes "Year 4"; one that names no year stays as it is.
+    setForm(normalizeForm(c?.class_name) ?? (c?.class_name || NO_FORM));
     setOpen(true);
   };
   return (
@@ -133,7 +146,14 @@ function Children() {
                 <GraduationCap className="size-4" />
                 {c.school || "No school added"}
               </p>
-              {c.class_name && <p className="mt-1 text-sm text-muted-foreground">{c.class_name}</p>}
+              {c.class_name && (
+                <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+                  <span
+                    className={`size-2.5 rounded-full ${formColor(normalizeForm(c.class_name) ?? "")}`}
+                  />
+                  {normalizeForm(c.class_name) ?? c.class_name}
+                </p>
+              )}
             </div>
           ))}
         </div>
@@ -165,8 +185,26 @@ function Children() {
               <Input id="child-school" name="school" defaultValue={editing?.school ?? ""} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="child-class">Class or year</Label>
-              <Input id="child-class" name="class" defaultValue={editing?.class_name ?? ""} />
+              <Label htmlFor="child-class">Year group</Label>
+              <Select value={form} onValueChange={setForm}>
+                <SelectTrigger id="child-class">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_FORM}>Not set</SelectItem>
+                  {SCHOOL_FORMS.map((y) => (
+                    <SelectItem key={y} value={y}>
+                      <span className="flex items-center gap-2">
+                        <span className={`size-2.5 rounded-full ${formColor(y)}`} />
+                        {y}
+                      </span>
+                    </SelectItem>
+                  ))}
+                  {form !== NO_FORM && !normalizeForm(form) && (
+                    <SelectItem value={form}>{form}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
             </div>
             <fieldset>
               <legend className="mb-2 text-sm font-medium">Color</legend>
