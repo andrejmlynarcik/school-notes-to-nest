@@ -14,43 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      app_user_connections: {
-        Row: {
-          connection_key_ciphertext: string
-          connector_id: string
-          created_at: string
-          id: string
-          last_sync_at: string | null
-          reconnect_required: boolean
-          sync_paused_reason: string | null
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          connection_key_ciphertext: string
-          connector_id: string
-          created_at?: string
-          id?: string
-          last_sync_at?: string | null
-          reconnect_required?: boolean
-          sync_paused_reason?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          connection_key_ciphertext?: string
-          connector_id?: string
-          created_at?: string
-          id?: string
-          last_sync_at?: string | null
-          reconnect_required?: boolean
-          sync_paused_reason?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       children: {
         Row: {
           class_name: string | null
@@ -98,6 +61,25 @@ export type Database = {
           expires_at?: string
           lease_key?: string
           token?: string
+        }
+        Relationships: []
+      }
+      inbound_addresses: {
+        Row: {
+          created_at: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          token?: string
+          user_id?: string
         }
         Relationships: []
       }
