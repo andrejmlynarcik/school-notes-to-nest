@@ -8,7 +8,7 @@ import {
   normalizeClassForm,
 } from "@/lib/forms";
 import { adminEmails, isAdminClaims } from "@/lib/admin";
-import { mergeVisibleItems, type Item, type SchoolItem } from "@/lib/data";
+import { itemKey, mergeVisibleItems, type Item, type SchoolItem } from "@/lib/data";
 import { aiActionSchema, normalizeAiDateTime } from "@/lib/email-import";
 
 const children = [{ id: "ann", class_name: "Year 4", class_form: "4R" }];
@@ -93,6 +93,28 @@ describe("shared items on the parent's pages", () => {
     const merged = mergeVisibleItems(own, [school("a"), school("b")]);
     expect(merged.map((i) => i.id)).toEqual(["mine", "school:a"]);
     expect(merged[1]).toMatchObject({ shared: true, source_subject: null, child_id: null });
+  });
+  it("shows the same event from two emails once", () => {
+    const own = [
+      {
+        id: "mine",
+        kind: "event",
+        title: "Class Mass!",
+        starts_at: "2027-01-01T10:00:00Z",
+      } as Item,
+    ];
+    const repeat = { ...school("x"), title: "class  mass" };
+    const other = { ...school("y"), title: "Class Mass", starts_at: "2027-01-02T09:00:00Z" };
+    const merged = mergeVisibleItems(own, [
+      repeat,
+      school("a"),
+      { ...school("a2"), title: "A" },
+      other,
+    ]);
+    expect(merged.map((i) => i.id)).toEqual(["mine", "school:a", "school:y"]);
+    expect(
+      itemKey({ kind: "task", title: "PE kit.", starts_at: null, due_date: "2027-01-10" }),
+    ).toBe("task|pekit|2027-01-10");
   });
 });
 

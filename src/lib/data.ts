@@ -89,10 +89,40 @@ export type VisibleItem = Item & { shared?: boolean };
  * children's year groups and classes). A shared item they already added to their calendar shows
  * once, as their own copy.
  */
+const londonDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/London",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * What makes two items the same: kind, title (case, spaces and punctuation ignored) and UK date.
+ * Matches public.item_key in the database.
+ */
+export function itemKey(i: {
+  kind: string;
+  title: string;
+  starts_at: string | null;
+  due_date: string | null;
+}): string {
+  const title = (i.title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const date = i.starts_at ? londonDate.format(new Date(i.starts_at)) : (i.due_date ?? "");
+  return `${i.kind}|${title}|${date}`;
+}
+
 export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): VisibleItem[] {
   const claimed = new Set(items.map((i) => i.school_item_id).filter(Boolean));
+  // The same event from two emails shows once: the parent's own copy wins over a shared one.
+  const seen = new Set(items.map(itemKey));
   const shared: VisibleItem[] = schoolItems
-    .filter((s) => !claimed.has(s.id))
+    .filter((s) => {
+      if (claimed.has(s.id)) return false;
+      const key = `${itemKey(s)}|${s.form ?? ""}|${s.class_form ?? ""}`;
+      if (seen.has(itemKey(s)) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .map((s) => ({
       id: `school:${s.id}`,
       user_id: "",
