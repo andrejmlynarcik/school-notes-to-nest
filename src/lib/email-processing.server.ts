@@ -157,6 +157,32 @@ export function isGmailForwardingConfirmation(email: { from: string; subject: st
   );
 }
 
+const FORWARD_MARKERS = [
+  /-{2,}\s*Forwarded message\s*-{2,}/i,
+  /Begin forwarded message:/i,
+  /-{2,}\s*Original Message\s*-{2,}/i,
+];
+
+/**
+ * The original sender of an email the parent forwarded by hand (Gmail "Fwd:", Apple Mail,
+ * Outlook), read from the "From:" line after the forward marker. Null for anything else.
+ * The address is only a hint for rule matching: anyone can write it, so it never makes an
+ * email trusted.
+ */
+export function forwardedFrom(email: { subject: string; body: string }): string | null {
+  const marker = FORWARD_MARKERS.map((re) => re.exec(email.body)).find((m) => m);
+  if (!marker) return null;
+  const after = email.body.slice(marker.index, marker.index + 2000);
+  const line = /^\s*From:\s*(.+)$/im.exec(after);
+  if (!line) return null;
+  return line[1]!.trim() || null;
+}
+
+/** True when the parent forwarded the email themselves, so they want it organised. */
+export function isManualForward(email: { subject: string; body: string }) {
+  return /^\s*(fwd?|fw):/i.test(email.subject) || forwardedFrom(email) !== null;
+}
+
 export type ProcessResult = { matched: boolean; created: number; shared: number };
 
 /**
@@ -211,8 +237,14 @@ export async function processEmail(
       ]);
       if (rulesResult.error) throw rulesResult.error;
       if (childrenResult.error) throw childrenResult.error;
-      const hits = matchingRules(rulesResult.data, email);
-      if (hits.length > 0) {
+      // Rules also see the original sender of a hand-forwarded email, and an email the parent
+      // forwarded by hand is organised even when no rule matches: they sent it on purpose.
+      const original = forwardedFrom(email);
+      const hits = matchingRules(
+        rulesResult.data,
+        original ? { ...email, from: `${email.from}\n${original}` } : email,
+      );
+      if (hits.length > 0 || isManualForward(email)) {
         matched = true;
         const children = childrenResult.data;
         const defaultChild = hits.find((r) => r.child_id)?.child_id ?? null;
