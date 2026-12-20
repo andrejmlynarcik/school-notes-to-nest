@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Mail, Trash2 } from "lucide-react";
+import { Mail, School, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Child, Item } from "@/lib/data";
+import type { Child, Item, VisibleItem } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
 import { FormBadge } from "@/components/FormBadge";
-import { itemForm } from "@/lib/forms";
+import { itemClassForm, itemForm } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,7 +37,8 @@ export function useItemActions() {
   return { toggle, remove };
 }
 
-export function ItemCard({ item, children }: { item: Item; children: Child[] }) {
+export function ItemCard({ item, children }: { item: VisibleItem; children: Child[] }) {
+  const shared = !!item.shared;
   const { toggle, remove } = useItemActions();
   const child = children.find((c) => c.id === item.child_id);
   const when = item.starts_at
@@ -50,7 +51,7 @@ export function ItemCard({ item, children }: { item: Item; children: Child[] }) 
       className={`group rounded-lg border-l-4 bg-card p-4 shadow-paper ${stripe[item.kind] ?? ""} ${item.done ? "opacity-60" : ""}`}
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
-        {item.kind === "task" ? (
+        {item.kind === "task" && !shared ? (
           <Checkbox
             className="mt-1"
             checked={item.done}
@@ -69,6 +70,16 @@ export function ItemCard({ item, children }: { item: Item; children: Child[] }) 
             {when && <span className="font-medium text-foreground">{when}</span>}
             <ChildBadge child={child} />
             {item.kind !== "post" && <FormBadge form={itemForm(item, children)} />}
+            {itemClassForm(item, children) && (
+              <span className="rounded-full border border-border px-2 py-0.5 font-medium text-foreground">
+                Class {itemClassForm(item, children)}
+              </span>
+            )}
+            {shared && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
+                <School className="h-3 w-3" /> School
+              </span>
+            )}
             {item.source_subject && (
               <span className="inline-flex min-w-0 items-center gap-1 truncate">
                 <Mail className="h-3 w-3 shrink-0" />
@@ -77,15 +88,19 @@ export function ItemCard({ item, children }: { item: Item; children: Child[] }) 
             )}
           </div>
         </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() => remove.mutate(item.id)}
-          className="text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100"
-          aria-label="Delete"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        {shared ? (
+          <span />
+        ) : (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => remove.mutate(item.id)}
+            className="text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100"
+            aria-label="Delete"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </div>
   );

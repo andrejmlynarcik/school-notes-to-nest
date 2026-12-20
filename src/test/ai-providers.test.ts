@@ -87,3 +87,30 @@ describe("reading replies", () => {
     expect(extractJsonText('Here you go: {"actions":[]} Thanks')).toBe('{"actions":[]}');
   });
 });
+
+describe("usage reporting", () => {
+  it("reports every request with tokens, including failures", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("busy", { status: 429 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: '{"actions":[]}' } }],
+            usage: { prompt_tokens: 120, completion_tokens: 8 },
+          }),
+          { status: 200 },
+        ),
+      );
+    const attempts: { provider: string; ok: boolean; promptTokens: number | null }[] = [];
+    await completeJson(opts, {
+      env: { GROQ_API_KEY: "g", GEMINI_API_KEY: "m" },
+      fetchImpl,
+      onAttempt: (a) => attempts.push(a),
+    });
+    expect(attempts).toMatchObject([
+      { provider: "groq", ok: false, promptTokens: null },
+      { provider: "gemini", ok: true, promptTokens: 120 },
+    ]);
+  });
+});

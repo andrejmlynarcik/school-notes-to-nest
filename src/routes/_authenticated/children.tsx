@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SCHOOL_FORMS, formColor, normalizeForm } from "@/lib/forms";
+import { ClassFormPicker } from "@/components/ClassFormPicker";
 
 const NO_FORM = "none";
 
@@ -43,6 +44,7 @@ function Children() {
   const [editing, setEditing] = useState<Child | null>(null);
   const [color, setColor] = useState("sky");
   const [form, setForm] = useState<string>(NO_FORM);
+  const [classForm, setClassForm] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: async (f: FormData) => {
       const { data } = await supabase.auth.getUser();
@@ -52,9 +54,12 @@ function Children() {
         name: String(f.get("name") ?? "").trim(),
         school: String(f.get("school") ?? "") || null,
         class_name: form === NO_FORM ? null : form,
+        class_form: classForm,
         color,
       };
       if (!row.name) throw new Error("Enter your child's name");
+      if (!normalizeForm(row.class_name)) throw new Error("Choose your child's year group");
+      if (!row.class_form) throw new Error("Choose or type your child's class, such as 4R");
       const { error } = editing
         ? await supabase.from("children").update(row).eq("id", editing.id)
         : await supabase.from("children").insert(row);
@@ -62,6 +67,8 @@ function Children() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["children"] });
+      qc.invalidateQueries({ queryKey: ["known-class-forms"] });
+      qc.invalidateQueries({ queryKey: ["school-items"] });
       setOpen(false);
       toast.success(editing ? "Child updated" : "Child added");
     },
@@ -83,6 +90,7 @@ function Children() {
     setColor(c?.color ?? "sky");
     // An older free-text class such as "Y4" becomes "Year 4"; one that names no year stays as it is.
     setForm(normalizeForm(c?.class_name) ?? (c?.class_name || NO_FORM));
+    setClassForm(c?.class_form ?? null);
     setOpen(true);
   };
   return (
@@ -152,6 +160,7 @@ function Children() {
                     className={`size-2.5 rounded-full ${formColor(normalizeForm(c.class_name) ?? "")}`}
                   />
                   {normalizeForm(c.class_name) ?? c.class_name}
+                  {c.class_form && <span>· Class {c.class_form}</span>}
                 </p>
               )}
             </div>
@@ -186,7 +195,13 @@ function Children() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="child-class">Year group</Label>
-              <Select value={form} onValueChange={setForm}>
+              <Select
+                value={form}
+                onValueChange={(v) => {
+                  setForm(v);
+                  if (classForm && normalizeForm(classForm.slice(0, 1)) !== v) setClassForm(null);
+                }}
+              >
                 <SelectTrigger id="child-class">
                   <SelectValue />
                 </SelectTrigger>
@@ -205,6 +220,16 @@ function Children() {
                   )}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="child-class-form">Class</Label>
+              <ClassFormPicker
+                key={`${editing?.id ?? "new"}-${form}`}
+                id="child-class-form"
+                year={form === NO_FORM ? null : form}
+                value={classForm}
+                onChange={setClassForm}
+              />
             </div>
             <fieldset>
               <legend className="mb-2 text-sm font-medium">Color</legend>

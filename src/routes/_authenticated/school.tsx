@@ -75,7 +75,7 @@ function School() {
   const claimed = new Map(items.filter((i) => i.school_item_id).map((i) => [i.school_item_id!, i]));
   const filter = useFormFilter();
   const { upcoming, notices } = sortForParents(
-    schoolItems.filter((i) => filter.shows(itemForm(i, children))),
+    schoolItems.filter((i) => filter.matches(i, children)),
   );
 
   const list = (rows: SchoolItem[]) => (
@@ -92,6 +92,7 @@ function School() {
                 <p className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {when(item)}
                   <FormBadge form={itemForm(item, children)} />
+                  {item.class_form && <span>Class {item.class_form}</span>}
                 </p>
                 <h3 className="mt-1 font-semibold">{item.title}</h3>
                 {item.details && (
@@ -119,15 +120,18 @@ function School() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="St Helen's for everyone"
-        subtitle="School-wide events and notices, shared with every parent. Add the ones you want to your own calendar."
+        subtitle="School events and notices shared with parents: for the whole school, or for your children's year groups and classes. Add the ones you want to your own calendar."
       />
       {schoolItems.length === 0 ? (
         <p className="text-muted-foreground">
-          Nothing shared yet. General school emails that don't name a child appear here.
+          Nothing shared yet. School emails that don't name a pupil appear here.
         </p>
       ) : (
         <div className="space-y-10">
-          <FormFilter filter={filter} />
+          <FormFilter
+            filter={filter}
+            classes={[...new Set(children.map((c) => c.class_form).filter((c) => !!c))] as string[]}
+          />
           {upcoming.length > 0 && (
             <section>
               <h2 className="mb-3 text-lg font-semibold">Coming up</h2>
@@ -173,6 +177,7 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
         due_date: item.due_date,
         child_id: childId === ALL ? null : childId,
         form: item.form ?? null,
+        class_form: item.class_form ?? null,
         source_from: item.source_from,
       });
       // Already added from another tab: treat as done.
