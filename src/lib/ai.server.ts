@@ -146,6 +146,8 @@ export type AiAttempt = {
   promptTokens: number | null;
   completionTokens: number | null;
   durationMs: number;
+  /** The provider's error, shortened, when the request failed. */
+  error: string | null;
 };
 
 export async function completeJson(
@@ -186,7 +188,12 @@ export async function completeJson(
         { role: "user" as const, content: opts.user },
       ];
       const started = Date.now();
-      const report = (ok: boolean, status: number | null, usage: Usage | null) =>
+      const report = (
+        ok: boolean,
+        status: number | null,
+        usage: Usage | null,
+        error: string | null = null,
+      ) =>
         onAttempt?.({
           provider: p.id,
           model: p.model,
@@ -195,17 +202,18 @@ export async function completeJson(
           promptTokens: usage?.promptTokens ?? null,
           completionTokens: usage?.completionTokens ?? null,
           durationMs: Date.now() - started,
+          error: error?.slice(0, 500) ?? null,
         });
       try {
         const r = await callOnce(p, messages, format, fetchImpl);
-        report(r.ok, r.ok ? 200 : r.status, r.usage);
+        report(r.ok, r.ok ? 200 : r.status, r.usage, r.ok ? null : r.error);
         if (r.ok) return { text: extractJsonText(r.content), provider: p.id };
         failures.push(`${p.id} ${r.status}`);
         console.warn(`AI provider ${p.id} (${p.model}) failed [${r.status}]: ${r.error}`);
         // Only a rejected request shape is worth retrying on the same provider.
         if (r.status !== 400) break;
       } catch (e) {
-        report(false, null, null);
+        report(false, null, null, e instanceof Error ? `${e.name}: ${e.message}` : String(e));
         failures.push(`${p.id} ${e instanceof Error ? e.name : "error"}`);
         console.warn(`AI provider ${p.id} (${p.model}) failed:`, e);
         break;

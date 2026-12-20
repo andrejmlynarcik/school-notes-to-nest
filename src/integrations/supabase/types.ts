@@ -19,6 +19,7 @@ export type Database = {
           completion_tokens: number | null
           created_at: string
           duration_ms: number | null
+          error: string | null
           id: number
           model: string
           ok: boolean
@@ -31,6 +32,7 @@ export type Database = {
           completion_tokens?: number | null
           created_at?: string
           duration_ms?: number | null
+          error?: string | null
           id?: never
           model: string
           ok: boolean
@@ -43,6 +45,7 @@ export type Database = {
           completion_tokens?: number | null
           created_at?: string
           duration_ms?: number | null
+          error?: string | null
           id?: never
           model?: string
           ok?: boolean
