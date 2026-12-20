@@ -35,6 +35,14 @@ describe("provider settings", () => {
       ["gemini", "gemini-x"],
     ]);
   });
+  it("adds NVIDIA NIM when its key is set", () => {
+    const [p] = configuredProviders({ NVIDIA_API_KEY: "nvapi-x" });
+    expect(p).toMatchObject({
+      id: "nvidia",
+      model: "qwen/qwen4-35b-a3b",
+      url: "https://integrate.api.nvidia.com/v1/chat/completions",
+    });
+  });
   it("needs both the Cloudflare token and account id", () => {
     expect(configuredProviders({ CLOUDFLARE_API_TOKEN: "c" })).toEqual([]);
     expect(

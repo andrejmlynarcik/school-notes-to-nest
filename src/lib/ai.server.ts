@@ -1,8 +1,8 @@
-// One OpenAI-compatible chat call, tried across Groq, Gemini, OpenRouter and Cloudflare Workers AI
+// One OpenAI-compatible chat call, tried across Groq, Gemini, OpenRouter, Cloudflare Workers AI and NVIDIA NIM
 // in the order AI_PROVIDERS gives. A provider without a key is skipped; one that is down,
 // rate-limited or refuses the request hands over to the next.
 
-export type ProviderId = "groq" | "gemini" | "openrouter" | "cloudflare";
+export type ProviderId = "groq" | "gemini" | "openrouter" | "cloudflare" | "nvidia";
 
 export interface Provider {
   id: ProviderId;
@@ -13,7 +13,7 @@ export interface Provider {
 
 type Env = Record<string, string | undefined>;
 
-export const DEFAULT_ORDER: ProviderId[] = ["groq", "gemini", "openrouter", "cloudflare"];
+export const DEFAULT_ORDER: ProviderId[] = ["groq", "gemini", "openrouter", "cloudflare", "nvidia"];
 
 const DEFAULT_MODELS: Record<ProviderId, string> = {
   groq: "openai/gpt-oss-120b",
@@ -22,6 +22,8 @@ const DEFAULT_MODELS: Record<ProviderId, string> = {
   // A free model (supports structured outputs): works on an OpenRouter account without credits.
   openrouter: "z-ai/glm-5.3:free",
   cloudflare: "@cf/openai/gpt-oss-120b",
+  // Free endpoints on build.nvidia.com; supports structured outputs and a 1M-token context.
+  nvidia: "qwen/qwen4-35b-a3b",
 };
 
 function provider(id: ProviderId, env: Env): Provider | null {
@@ -50,6 +52,12 @@ function provider(id: ProviderId, env: Env): Provider | null {
         ? { id, apiKey, model, url: "https://openrouter.ai/api/v1/chat/completions" }
         : null;
     }
+    case "nvidia": {
+      const apiKey = env["NVIDIA_API_KEY"];
+      return apiKey
+        ? { id, apiKey, model, url: "https://integrate.api.nvidia.com/v1/chat/completions" }
+        : null;
+    }
     case "cloudflare": {
       const apiKey = env["CLOUDFLARE_API_TOKEN"];
       const account = env["CLOUDFLARE_ACCOUNT_ID"];
@@ -65,7 +73,7 @@ function provider(id: ProviderId, env: Env): Provider | null {
   }
 }
 
-/** The providers with keys, in AI_PROVIDERS order (default groq, gemini, openrouter, cloudflare). */
+/** The providers with keys, in AI_PROVIDERS order (default groq, gemini, openrouter, cloudflare, nvidia). */
 export function configuredProviders(env: Env = process.env): Provider[] {
   const order = (env["AI_PROVIDERS"] ?? "")
     .split(",")
@@ -80,7 +88,7 @@ export class AiUnavailableError extends Error {
     super(
       failures.length
         ? `No AI provider answered: ${failures.join("; ")}`
-        : "No AI provider is configured. Set GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY or CLOUDFLARE_API_TOKEN.",
+        : "No AI provider is configured. Set GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, CLOUDFLARE_API_TOKEN or NVIDIA_API_KEY.",
     );
   }
 }
