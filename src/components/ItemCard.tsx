@@ -4,6 +4,8 @@ import { Mail, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Child, Item } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
+import { FormBadge } from "@/components/FormBadge";
+import { itemForm } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -66,6 +68,7 @@ export function ItemCard({ item, children }: { item: Item; children: Child[] }) 
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {when && <span className="font-medium text-foreground">{when}</span>}
             <ChildBadge child={child} />
+            {item.kind !== "post" && <FormBadge form={itemForm(item, children)} />}
             {item.source_subject && (
               <span className="inline-flex min-w-0 items-center gap-1 truncate">
                 <Mail className="h-3 w-3 shrink-0" />

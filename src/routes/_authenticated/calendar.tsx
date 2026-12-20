@@ -14,7 +14,10 @@ import {
   startOfWeek,
 } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { childColorClass, childrenQuery, itemsQuery } from "@/lib/data";
+import { childrenQuery, itemsQuery } from "@/lib/data";
+import { formColor, itemForm } from "@/lib/forms";
+import { FormFilter } from "@/components/FormFilter";
+import { useFormFilter } from "@/hooks/use-form-filter";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
 import { ItemDialog } from "@/components/ItemDialog";
 import { Button } from "@/components/ui/button";
@@ -43,6 +46,7 @@ function CalendarPage() {
   const { data: children } = useSuspenseQuery(childrenQuery);
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(() => new Date());
+  const filter = useFormFilter();
   const days = eachDayOfInterval({
     start: startOfWeek(month, { weekStartsOn: 1 }),
     end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
@@ -50,10 +54,12 @@ function CalendarPage() {
   const dated = items
     .map((i) => ({
       i,
+      form: itemForm(i, children),
       d: i.starts_at ? new Date(i.starts_at) : i.due_date ? new Date(`${i.due_date}T00:00`) : null,
     }))
     .filter(
-      (x): x is { i: (typeof items)[number]; d: Date } => x.d !== null && x.i.kind !== "post",
+      (x): x is { i: (typeof items)[number]; form: string; d: Date } =>
+        x.d !== null && x.i.kind !== "post" && filter.shows(x.form),
     );
   const onDay = (day: Date) => dated.filter((x) => isSameDay(x.d, day));
   const dayItems = onDay(selected).map((x) => x.i);
@@ -65,6 +71,7 @@ function CalendarPage() {
         subtitle="Events and due dates by day."
         action={<ItemDialog kind="event" defaultDate={format(selected, "yyyy-MM-dd")} />}
       />
+      <FormFilter filter={filter} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="rounded-2xl bg-card p-4 shadow-paper">
           <div className="mb-4 flex items-center justify-between">
@@ -110,12 +117,12 @@ function CalendarPage() {
                     {format(day, "d")}
                   </span>
                   <div className="mt-1 space-y-0.5">
-                    {list.slice(0, 2).map(({ i }) => {
-                      const c = children.find((ch) => ch.id === i.child_id);
+                    {list.slice(0, 2).map(({ i, form }) => {
                       return (
                         <div key={i.id} className="flex items-center gap-1 truncate">
                           <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${c ? childColorClass[c.color] : i.kind === "task" ? "bg-task" : "bg-event"}`}
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${formColor(form)}`}
+                            title={form}
                           />
                           <span className="hidden truncate sm:inline">{i.title}</span>
                         </div>

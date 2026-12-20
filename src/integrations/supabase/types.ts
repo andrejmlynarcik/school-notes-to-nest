@@ -85,6 +85,7 @@ export type Database = {
       }
       items: {
         Row: {
+          form: string | null
           child_id: string | null
           created_at: string
           details: string | null
@@ -103,6 +104,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          form?: string | null
           child_id?: string | null
           created_at?: string
           details?: string | null
@@ -120,6 +122,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          form?: string | null
           child_id?: string | null
           created_at?: string
           details?: string | null
@@ -171,6 +174,7 @@ export type Database = {
       }
       school_items: {
         Row: {
+          form: string | null
           created_at: string
           details: string | null
           due_date: string | null
@@ -184,6 +188,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          form?: string | null
           created_at?: string
           details?: string | null
           due_date?: string | null
@@ -196,6 +201,7 @@ export type Database = {
           title: string
         }
         Update: {
+          form?: string | null
           created_at?: string
           details?: string | null
           due_date?: string | null

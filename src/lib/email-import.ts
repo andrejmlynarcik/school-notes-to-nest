@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeForm } from "@/lib/forms";
 export const emailImportSchema = z.object({
   from: z.string().trim().min(1).max(320),
   subject: z.string().trim().min(1).max(500),
@@ -17,6 +18,13 @@ export const aiActionSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .nullable(),
     child_name: z.string().nullable(),
+    /** Year group the item is only for, such as "Year 4"; null when it is for everyone. */
+    form: z
+      .string()
+      .nullable()
+      .optional()
+      .transform((v) => normalizeForm(v))
+      .catch(null),
     /** "school": a general announcement for every family, with no personal details. */
     audience: z.enum(["school", "family"]).catch("family").default("family"),
   })
@@ -59,6 +67,7 @@ export function unreadableEmailPost(subject: string): AiAction {
     ends_at: null,
     due_date: null,
     child_name: null,
+    form: null,
     audience: "family",
   };
 }

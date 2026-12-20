@@ -8,6 +8,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { childrenQuery, itemsQuery, schoolItemsQuery, type SchoolItem } from "@/lib/data";
 import { PageHeader } from "@/components/ItemCard";
 import { ChildBadge } from "@/components/ChildBadge";
+import { FormBadge } from "@/components/FormBadge";
+import { FormFilter } from "@/components/FormFilter";
+import { useFormFilter } from "@/hooks/use-form-filter";
+import { itemForm, normalizeForm } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -69,7 +73,10 @@ function School() {
   const { data: items } = useSuspenseQuery(itemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   const claimed = new Map(items.filter((i) => i.school_item_id).map((i) => [i.school_item_id!, i]));
-  const { upcoming, notices } = sortForParents(schoolItems);
+  const filter = useFormFilter();
+  const { upcoming, notices } = sortForParents(
+    schoolItems.filter((i) => filter.shows(itemForm(i, children))),
+  );
 
   const list = (rows: SchoolItem[]) => (
     <div className="space-y-3">
@@ -82,8 +89,9 @@ function School() {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {when(item)}
+                  <FormBadge form={itemForm(item, children)} />
                 </p>
                 <h3 className="mt-1 font-semibold">{item.title}</h3>
                 {item.details && (
@@ -119,6 +127,7 @@ function School() {
         </p>
       ) : (
         <div className="space-y-10">
+          <FormFilter filter={filter} />
           {upcoming.length > 0 && (
             <section>
               <h2 className="mb-3 text-lg font-semibold">Coming up</h2>
@@ -143,7 +152,12 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
   const { data: children } = useSuspenseQuery(childrenQuery);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [childId, setChildId] = useState<string>(ALL);
+  // A Year 4 event starts with the child in Year 4 picked, when there is exactly one.
+  const [childId, setChildId] = useState<string>(() => {
+    const form = normalizeForm(item.form);
+    const matches = form ? children.filter((c) => normalizeForm(c.class_name) === form) : [];
+    return matches.length === 1 ? matches[0]!.id : ALL;
+  });
   const claim = useMutation({
     mutationFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
@@ -158,6 +172,7 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
         ends_at: item.ends_at,
         due_date: item.due_date,
         child_id: childId === ALL ? null : childId,
+        form: item.form ?? null,
         source_from: item.source_from,
       });
       // Already added from another tab: treat as done.
