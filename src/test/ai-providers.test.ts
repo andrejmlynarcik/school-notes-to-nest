@@ -31,7 +31,7 @@ describe("provider settings", () => {
       GEMINI_MODEL: "gemini-x",
     });
     expect(ps.map((p) => [p.id, p.model])).toEqual([
-      ["openrouter", "openai/gpt-oss-120b:free"],
+      ["openrouter", "z-ai/glm-5.3:free"],
       ["gemini", "gemini-x"],
     ]);
   });
@@ -121,7 +121,7 @@ describe("request limits", () => {
     expect(requestLimits({ id: "cloudflare", model: "@cf/openai/gpt-oss-120b" })).toEqual({
       max_tokens: 8192,
     });
-    expect(requestLimits({ id: "openrouter", model: "openai/gpt-oss-120b:free" })).toEqual({
+    expect(requestLimits({ id: "openrouter", model: "openai/gpt-oss-120b" })).toEqual({
       max_tokens: 8192,
       reasoning_effort: "low",
     });

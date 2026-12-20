@@ -19,8 +19,8 @@ const DEFAULT_MODELS: Record<ProviderId, string> = {
   groq: "openai/gpt-oss-120b",
   // gemini-2.5-flash is closed to new API keys (404 since late 2026).
   gemini: "gemini-3.5-flash-lite",
-  // The free variant works on an OpenRouter account without credits.
-  openrouter: "openai/gpt-oss-120b:free",
+  // A free model (supports structured outputs): works on an OpenRouter account without credits.
+  openrouter: "z-ai/glm-5.3:free",
   cloudflare: "@cf/openai/gpt-oss-120b",
 };
 
