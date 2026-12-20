@@ -1,6 +1,7 @@
 // Forwarded school email arrives through Resend's inbound service at <token>@<INBOUND_EMAIL_DOMAIN>.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { stripHtml, type IncomingEmail } from "@/lib/email-processing.server";
+import { attachmentText } from "@/lib/attachments.server";
 
 const TOKEN_PATTERN = /^[a-z0-9]{16}$/;
 const RESEND_API = "https://api.resend.com";
@@ -73,16 +74,42 @@ export async function fetchReceivedEmail(
   });
   if (!res.ok) throw new Error(`Resend returned ${res.status} for received email ${emailId}`);
   const data = (await res.json()) as ReceivedEmail;
-  const body = data.text?.trim() || (data.html ? stripHtml(data.html) : "");
+  // Prefer the HTML version: plain-text parts of newsletters often drop the links.
+  const message = (data.html ? stripHtml(data.html) : "") || data.text?.trim() || "";
+  const attachments = await listAttachments(emailId, apiKey);
+  const pdfText = attachments.length ? await attachmentText(attachments) : "";
+  const body = [message, pdfText].filter(Boolean).join("\n\n");
   return {
     email: {
       from: data.from,
       subject: data.subject?.trim() || "(no subject)",
       date: new Date(data.created_at).toISOString(),
-      body: body.slice(0, 30000),
+      body: body.slice(0, 80000),
     },
     senderVerified: data.authentication?.dkim === "pass" && data.authentication?.dmarc === "pass",
   };
+}
+
+async function listAttachments(emailId: string, apiKey: string) {
+  const res = await fetch(
+    `${RESEND_API}/emails/receiving/${encodeURIComponent(emailId)}/attachments?limit=20`,
+    { headers: { Authorization: `Bearer ${apiKey}` } },
+  );
+  if (!res.ok) {
+    console.warn(`Resend attachments returned ${res.status} for ${emailId}`);
+    return [];
+  }
+  const list = (await res.json()) as {
+    data?: {
+      filename?: string;
+      content_type?: string;
+      size?: number;
+      download_url?: string;
+      content_disposition?: string | null;
+    }[];
+  };
+  // Inline images in the email body are not documents.
+  return (list.data ?? []).filter((a) => a.content_disposition !== "inline");
 }
 
 async function admin() {

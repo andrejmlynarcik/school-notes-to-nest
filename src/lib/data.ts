@@ -47,3 +47,19 @@ export const itemsQuery = queryOptions({
     return data;
   },
 });
+
+export type SchoolItem = Tables<"school_items">;
+
+/** School-wide items every signed-in parent can see, soonest first. */
+export const schoolItemsQuery = queryOptions({
+  queryKey: ["school-items"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("school_items")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(300);
+    if (error) throw error;
+    return data;
+  },
+});

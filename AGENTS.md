@@ -14,3 +14,4 @@ SchoolHub runs on Vercel with its own Supabase project and Inngest. It is no lon
 - Acquire a database lease before email processing. A matched email the AI can't organise becomes a board post for the parent instead of blocking the queue.
 - Do not run AI calls inside the webhook: it only queues an Inngest event; the function served at /api/public/inngest downloads and organises the email with retries.
 - Google sign-in uses Supabase Auth's Google provider.
+- School-wide items (`school_items`) are the only data shared between parents. They are published only from a DKIM/DMARC-verified email from a `SCHOOL_SENDER_DOMAINS` sender, only for items the AI marks `audience: "school"` with no child, without the email subject, and with no owner column. Parents can read them, never change them; claiming copies one into the parent's own `items` (`school_item_id`).

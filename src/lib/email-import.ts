@@ -17,6 +17,8 @@ export const aiActionSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .nullable(),
     child_name: z.string().nullable(),
+    /** "school": a general announcement for every family, with no personal details. */
+    audience: z.enum(["school", "family"]).catch("family").default("family"),
   })
   .refine((a) => a.kind !== "event" || a.starts_at !== null, "Events require a date");
 
@@ -57,5 +59,6 @@ export function unreadableEmailPost(subject: string): AiAction {
     ends_at: null,
     due_date: null,
     child_name: null,
+    audience: "family",
   };
 }
