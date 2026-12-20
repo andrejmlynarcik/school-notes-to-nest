@@ -27,11 +27,13 @@ export function normalizeForm(value: string | null | undefined): SchoolForm | nu
  * else the whole school.
  */
 export function itemForm(
-  item: { form?: string | null; child_id?: string | null },
+  item: { form?: string | null; class_form?: string | null; child_id?: string | null },
   children: { id: string; class_name: string | null }[],
 ): string {
   const own = normalizeForm(item.form);
   if (own) return own;
+  const cls = normalizeClassForm(item.class_form);
+  if (cls) return yearOfClass(cls) ?? WHOLE_SCHOOL;
   const child = item.child_id ? children.find((c) => c.id === item.child_id) : undefined;
   return normalizeForm(child?.class_name) ?? WHOLE_SCHOOL;
 }
@@ -42,3 +44,41 @@ export function formColor(form: string): string {
 
 /** Legend entries, in order: every year group, then the whole school. */
 export const FORM_LEGEND = [...SCHOOL_FORMS, WHOLE_SCHOOL] as const;
+
+/** Reads "4r", " 4R ", "4-R" as "4R": a year digit (3-6) and up to three letters. Else null. */
+export function normalizeClassForm(value: string | null | undefined): string | null {
+  const m = /^\s*([3-6])\s*-?\s*([a-z]{1,3})\s*$/i.exec(value ?? "");
+  return m ? `${m[1]}${m[2]!.toUpperCase()}` : null;
+}
+
+/** The year group a class belongs to: "4R" is in "Year 4". */
+export function yearOfClass(classForm: string): SchoolForm | null {
+  return normalizeForm(classForm.slice(0, 1));
+}
+
+type Scoped = { form?: string | null; class_form?: string | null; child_id?: string | null };
+type ChildScope = { id: string; class_name: string | null; class_form?: string | null };
+
+/** The class an item is for: the one the email named, else its child's class. Null for none. */
+export function itemClassForm(item: Scoped, children: ChildScope[]): string | null {
+  const own = normalizeClassForm(item.class_form);
+  if (own) return own;
+  const child = item.child_id ? children.find((c) => c.id === item.child_id) : undefined;
+  return normalizeClassForm(child?.class_form);
+}
+
+/**
+ * Whether an item applies to a class: items for that class, for its year group as a whole,
+ * and for the whole school.
+ */
+export function appliesToClass(item: Scoped, children: ChildScope[], classForm: string): boolean {
+  const itemClass = itemClassForm(item, children);
+  if (itemClass) return itemClass === classForm;
+  const year = itemForm(item, children);
+  return year === WHOLE_SCHOOL || year === yearOfClass(classForm);
+}
+
+/** A child is ready for the board once their year group and class are both set. */
+export function childIsComplete(child: { class_name: string | null; class_form?: string | null }) {
+  return !!normalizeForm(child.class_name) && !!normalizeClassForm(child.class_form);
+}

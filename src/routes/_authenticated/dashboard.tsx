@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { isAfter, startOfDay } from "date-fns";
-import { childrenQuery, itemsQuery } from "@/lib/data";
+import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
+import { FormFilter } from "@/components/FormFilter";
+import { useFormFilter } from "@/hooks/use-form-filter";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -19,13 +21,22 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     Promise.all([
       context.queryClient.ensureQueryData(itemsQuery),
       context.queryClient.ensureQueryData(childrenQuery),
+      context.queryClient.ensureQueryData(schoolItemsQuery),
     ]),
   component: Dashboard,
 });
 
 function Dashboard() {
-  const { data: items } = useSuspenseQuery(itemsQuery);
+  const { data: ownItems } = useSuspenseQuery(itemsQuery);
+  const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
+  const filter = useFormFilter();
+  const classes = [...new Set(children.map((c) => c.class_form).filter((c) => !!c))] as string[];
+  // Shared school items show alongside the parent's own; tasks stay their own (they tick them off).
+  const items = mergeVisibleItems(ownItems, schoolItems)
+    .filter((i) => !i.shared || i.kind !== "task")
+    .filter((i) => filter.matches(i, children))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const today = startOfDay(new Date());
   const events = items
     .filter((i) => i.kind === "event" && i.starts_at && isAfter(new Date(i.starts_at), today))
@@ -39,6 +50,7 @@ function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="This week" subtitle="Everything the school sent, sorted." />
+      <FormFilter filter={filter} classes={classes} />
       <section className="week-banner mb-8 relative overflow-hidden py-8 pl-6 pr-24 sm:px-8 sm:py-10">
         <img
           src="/images/school-week.png"

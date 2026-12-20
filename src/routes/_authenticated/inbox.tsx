@@ -6,6 +6,7 @@ import { Copy, Forward, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { getForwardingAddress, importSchoolEmail } from "@/lib/inbox.functions";
 import { PageHeader } from "@/components/ItemCard";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -193,6 +194,44 @@ function Inbox() {
           </form>
         )}
       </section>
+      <ClearImportedData />
     </div>
+  );
+}
+
+function ClearImportedData() {
+  const qc = useQueryClient();
+  const clear = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("clear_my_imported_data");
+      if (error) throw error;
+      return data ?? 0;
+    },
+    onSuccess: (n) => {
+      qc.invalidateQueries();
+      toast.success(`Cleared ${n} imported items`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <section className="mt-10 rounded-lg border border-border p-5">
+      <h2 className="text-lg font-semibold">Start again</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Removes everything SchoolHub made from your emails, and the school items you added to your
+        calendar. Your children, rules and the notes you wrote yourself stay. Emails you forward
+        again afterwards are organised from scratch.
+      </p>
+      <Button
+        variant="outline"
+        className="mt-4"
+        disabled={clear.isPending}
+        onClick={() => {
+          if (window.confirm("Clear everything SchoolHub imported from your emails?"))
+            clear.mutate();
+        }}
+      >
+        {clear.isPending ? "Clearing…" : "Clear my imported data"}
+      </Button>
+    </section>
   );
 }

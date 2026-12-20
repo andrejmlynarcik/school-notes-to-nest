@@ -63,3 +63,55 @@ export const schoolItemsQuery = queryOptions({
     return data;
   },
 });
+
+/** Class names already in use at the school, such as "4R", for the class drop-down. */
+export const knownClassFormsQuery = queryOptions({
+  queryKey: ["known-class-forms"],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("known_class_forms");
+    if (error) throw error;
+    // PostgREST returns a set of text as plain strings; older versions wrap each in an object.
+    return ((data ?? []) as unknown[])
+      .map((v) =>
+        typeof v === "string"
+          ? v
+          : String((v as Record<string, unknown>)["known_class_forms"] ?? ""),
+      )
+      .filter(Boolean);
+  },
+});
+
+/** An item on screen: the parent's own, or a shared school item (read-only, `shared: true`). */
+export type VisibleItem = Item & { shared?: boolean };
+
+/**
+ * The parent's own items plus the shared school items they can see (whole school, or their
+ * children's year groups and classes). A shared item they already added to their calendar shows
+ * once, as their own copy.
+ */
+export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): VisibleItem[] {
+  const claimed = new Set(items.map((i) => i.school_item_id).filter(Boolean));
+  const shared: VisibleItem[] = schoolItems
+    .filter((s) => !claimed.has(s.id))
+    .map((s) => ({
+      id: `school:${s.id}`,
+      user_id: "",
+      kind: s.kind,
+      title: s.title,
+      details: s.details,
+      starts_at: s.starts_at,
+      ends_at: s.ends_at,
+      due_date: s.due_date,
+      done: false,
+      child_id: null,
+      form: s.form,
+      class_form: s.class_form,
+      school_item_id: s.id,
+      source_subject: null,
+      source_from: s.source_from,
+      source_message_id: null,
+      created_at: s.created_at,
+      shared: true,
+    }));
+  return [...items, ...shared];
+}

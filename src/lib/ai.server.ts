@@ -115,12 +115,20 @@ async function callOnce(
     signal: AbortSignal.timeout(60_000),
   });
   const text = await res.text();
-  if (!res.ok) return { ok: false as const, status: res.status, error: text.slice(0, 300) };
-  const content = (JSON.parse(text) as { choices?: { message?: { content?: string | null } }[] })
-    .choices?.[0]?.message?.content;
+  if (!res.ok)
+    return { ok: false as const, status: res.status, error: text.slice(0, 300), usage: null };
+  const body = JSON.parse(text) as {
+    choices?: { message?: { content?: string | null } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  };
+  const content = body.choices?.[0]?.message?.content;
+  const usage = {
+    promptTokens: body.usage?.prompt_tokens ?? null,
+    completionTokens: body.usage?.completion_tokens ?? null,
+  };
   return content
-    ? { ok: true as const, content }
-    : { ok: false as const, status: 502, error: "empty reply" };
+    ? { ok: true as const, content, usage }
+    : { ok: false as const, status: 502, error: "empty reply", usage };
 }
 
 /**
@@ -128,13 +136,32 @@ async function callOnce(
  * a retry goes to a different provider. On each provider it asks for the JSON schema first and,
  * if the provider rejects that request shape (HTTP 400), for plain JSON with the schema in the prompt.
  */
+type Usage = { promptTokens: number | null; completionTokens: number | null };
+
+export type AiAttempt = {
+  provider: string;
+  model: string;
+  ok: boolean;
+  status: number | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  durationMs: number;
+};
+
 export async function completeJson(
   opts: { system: string; user: string; schemaName: string; schema: object },
   {
     startAt = 0,
     env = process.env,
     fetchImpl = fetch,
-  }: { startAt?: number; env?: Env; fetchImpl?: typeof fetch } = {},
+    onAttempt,
+  }: {
+    startAt?: number;
+    env?: Env;
+    fetchImpl?: typeof fetch;
+    /** Called after every request, for the admin usage figures. */
+    onAttempt?: (a: AiAttempt) => void;
+  } = {},
 ): Promise<{ text: string; provider: ProviderId }> {
   const providers = configuredProviders(env);
   if (providers.length === 0) throw new AiUnavailableError([]);
@@ -158,14 +185,27 @@ export async function completeJson(
         },
         { role: "user" as const, content: opts.user },
       ];
+      const started = Date.now();
+      const report = (ok: boolean, status: number | null, usage: Usage | null) =>
+        onAttempt?.({
+          provider: p.id,
+          model: p.model,
+          ok,
+          status,
+          promptTokens: usage?.promptTokens ?? null,
+          completionTokens: usage?.completionTokens ?? null,
+          durationMs: Date.now() - started,
+        });
       try {
         const r = await callOnce(p, messages, format, fetchImpl);
+        report(r.ok, r.ok ? 200 : r.status, r.usage);
         if (r.ok) return { text: extractJsonText(r.content), provider: p.id };
         failures.push(`${p.id} ${r.status}`);
         console.warn(`AI provider ${p.id} (${p.model}) failed [${r.status}]: ${r.error}`);
         // Only a rejected request shape is worth retrying on the same provider.
         if (r.status !== 400) break;
       } catch (e) {
+        report(false, null, null);
         failures.push(`${p.id} ${e instanceof Error ? e.name : "error"}`);
         console.warn(`AI provider ${p.id} (${p.model}) failed:`, e);
         break;

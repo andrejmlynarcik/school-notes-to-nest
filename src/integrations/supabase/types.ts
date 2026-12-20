@@ -14,8 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_calls: {
+        Row: {
+          completion_tokens: number | null
+          created_at: string
+          duration_ms: number | null
+          id: number
+          model: string
+          ok: boolean
+          prompt_tokens: number | null
+          provider: string
+          status: number | null
+          user_id: string | null
+        }
+        Insert: {
+          completion_tokens?: number | null
+          created_at?: string
+          duration_ms?: number | null
+          id?: never
+          model: string
+          ok: boolean
+          prompt_tokens?: number | null
+          provider: string
+          status?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          completion_tokens?: number | null
+          created_at?: string
+          duration_ms?: number | null
+          id?: never
+          model?: string
+          ok?: boolean
+          prompt_tokens?: number | null
+          provider?: string
+          status?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       children: {
         Row: {
+          class_form: string | null
           class_name: string | null
           color: string
           created_at: string
@@ -26,6 +66,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          class_form?: string | null
           class_name?: string | null
           color?: string
           created_at?: string
@@ -35,6 +76,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          class_form?: string | null
           class_name?: string | null
           color?: string
           created_at?: string
@@ -85,6 +127,7 @@ export type Database = {
       }
       items: {
         Row: {
+          class_form: string | null
           form: string | null
           child_id: string | null
           created_at: string
@@ -104,6 +147,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          class_form?: string | null
           form?: string | null
           child_id?: string | null
           created_at?: string
@@ -122,6 +166,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          class_form?: string | null
           form?: string | null
           child_id?: string | null
           created_at?: string
@@ -174,6 +219,7 @@ export type Database = {
       }
       school_items: {
         Row: {
+          class_form: string | null
           form: string | null
           created_at: string
           details: string | null
@@ -188,6 +234,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          class_form?: string | null
           form?: string | null
           created_at?: string
           details?: string | null
@@ -201,6 +248,7 @@ export type Database = {
           title: string
         }
         Update: {
+          class_form?: string | null
           form?: string | null
           created_at?: string
           details?: string | null
@@ -284,6 +332,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_all_data: { Args: { p_confirm: string }; Returns: undefined }
+      admin_parents: {
+        Args: never
+        Returns: {
+          children: number
+          created_at: string
+          email: string
+          emails: number
+          imported: number
+          last_sign_in_at: string | null
+          user_id: string
+        }[]
+      }
+      admin_stats: { Args: never; Returns: Json }
+      clear_imported_data: { Args: { p_user: string }; Returns: number }
+      clear_my_imported_data: { Args: never; Returns: number }
+      known_class_forms: { Args: never; Returns: string[] }
       claim_email_lease: {
         Args: { p_key: string; p_token: string }
         Returns: boolean

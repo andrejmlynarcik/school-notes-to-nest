@@ -5,6 +5,7 @@ import {
   Home,
   ListChecks,
   LogOut,
+  Shield,
   Mail,
   School,
   SlidersHorizontal,
@@ -13,12 +14,25 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useRouterState } from "@tanstack/react-router";
+import { childrenQuery } from "@/lib/data";
+import { childIsComplete } from "@/lib/forms";
+import { getAdminStatus } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ context, location }) => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
+    // Every child needs a year group and class before the board, so shared events can be scoped.
+    if (location.pathname !== "/welcome") {
+      const children = await context.queryClient.ensureQueryData(childrenQuery);
+      if (children.length === 0 || !children.every(childIsComplete)) {
+        throw redirect({ to: "/welcome" });
+      }
+    }
     return { user: data.user };
   },
   component: Shell,
@@ -38,11 +52,30 @@ const nav = [
 function Shell() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const adminStatus = useServerFn(getAdminStatus);
+  const { data: admin } = useQuery({
+    queryKey: ["admin-status"],
+    queryFn: () => adminStatus(),
+    staleTime: Infinity,
+  });
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
+  }
+  if (pathname === "/welcome") {
+    return (
+      <main className="min-h-screen px-4 py-6 md:px-10 md:py-10">
+        <Outlet />
+        <div className="mx-auto max-w-lg">
+          <Button variant="ghost" onClick={signOut} className="mt-4 text-muted-foreground">
+            <LogOut className="h-4 w-4" /> Sign out
+          </Button>
+        </div>
+      </main>
+    );
   }
   return (
     <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
@@ -76,6 +109,19 @@ function Shell() {
               {n.label}
             </Link>
           ))}
+          {admin?.isAdmin && (
+            <Link
+              to="/admin"
+              className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+              activeProps={{
+                className:
+                  "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary",
+              }}
+            >
+              <Shield className="h-4 w-4" />
+              Admin
+            </Link>
+          )}
           <Button
             variant="ghost"
             onClick={signOut}

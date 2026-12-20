@@ -14,7 +14,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { childrenQuery, itemsQuery } from "@/lib/data";
+import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
 import { formColor, itemForm } from "@/lib/forms";
 import { FormFilter } from "@/components/FormFilter";
 import { useFormFilter } from "@/hooks/use-form-filter";
@@ -37,13 +37,17 @@ export const Route = createFileRoute("/_authenticated/calendar")({
     Promise.all([
       context.queryClient.ensureQueryData(itemsQuery),
       context.queryClient.ensureQueryData(childrenQuery),
+      context.queryClient.ensureQueryData(schoolItemsQuery),
     ]),
   component: CalendarPage,
 });
 
 function CalendarPage() {
-  const { data: items } = useSuspenseQuery(itemsQuery);
+  const { data: ownItems } = useSuspenseQuery(itemsQuery);
+  const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
+  const items = mergeVisibleItems(ownItems, schoolItems);
+  const classes = [...new Set(children.map((c) => c.class_form).filter((c) => !!c))] as string[];
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(() => new Date());
   const filter = useFormFilter();
@@ -59,7 +63,7 @@ function CalendarPage() {
     }))
     .filter(
       (x): x is { i: (typeof items)[number]; form: string; d: Date } =>
-        x.d !== null && x.i.kind !== "post" && filter.shows(x.form),
+        x.d !== null && x.i.kind !== "post" && filter.matches(x.i, children),
     );
   const onDay = (day: Date) => dated.filter((x) => isSameDay(x.d, day));
   const dayItems = onDay(selected).map((x) => x.i);
@@ -71,7 +75,7 @@ function CalendarPage() {
         subtitle="Events and due dates by day."
         action={<ItemDialog kind="event" defaultDate={format(selected, "yyyy-MM-dd")} />}
       />
-      <FormFilter filter={filter} />
+      <FormFilter filter={filter} classes={classes} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="rounded-2xl bg-card p-4 shadow-paper">
           <div className="mb-4 flex items-center justify-between">
