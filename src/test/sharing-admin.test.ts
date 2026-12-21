@@ -8,7 +8,8 @@ import {
   normalizeClassForm,
 } from "@/lib/forms";
 import { adminEmails, isAdminClaims } from "@/lib/admin";
-import { itemKey, mergeVisibleItems, type Item, type SchoolItem } from "@/lib/data";
+import { mergeVisibleItems, type Item, type SchoolItem } from "@/lib/data";
+import { dedupeKey } from "@/lib/dedupe";
 import { aiActionSchema, normalizeAiDateTime } from "@/lib/email-import";
 
 const children = [{ id: "ann", class_name: "Year 4", class_form: "4R" }];
@@ -113,8 +114,8 @@ describe("shared items on the parent's pages", () => {
     ]);
     expect(merged.map((i) => i.id)).toEqual(["mine", "school:a", "school:y"]);
     expect(
-      itemKey({ kind: "task", title: "PE kit.", starts_at: null, due_date: "2027-01-10" }),
-    ).toBe("task|pekit|2027-01-10");
+      dedupeKey({ kind: "task", title: "PE kit.", starts_at: null, due_date: "2027-01-10" }),
+    ).toBe("task|kit pe|2027-01-10");
   });
 });
 
