@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { dedupeKey, scopesOverlap } from "@/lib/dedupe";
 
 export type Child = Tables<"children">;
 export type Rule = Tables<"rules">;
@@ -87,42 +88,20 @@ export type VisibleItem = Item & { shared?: boolean };
 /**
  * The parent's own items plus the shared school items they can see (whole school, or their
  * children's year groups and classes). A shared item they already added to their calendar shows
- * once, as their own copy.
+ * once, as their own copy, and the same item from several emails shows once (see dedupeKey).
  */
-const londonDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Europe/London",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-/**
- * What makes two items the same: kind, title (case, spaces and punctuation ignored) and UK date.
- * Matches public.item_key in the database.
- */
-export function itemKey(i: {
-  kind: string;
-  title: string;
-  starts_at: string | null;
-  due_date: string | null;
-}): string {
-  const title = (i.title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-  const date = i.starts_at ? londonDate.format(new Date(i.starts_at)) : (i.due_date ?? "");
-  return `${i.kind}|${title}|${date}`;
-}
-
 export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): VisibleItem[] {
   const claimed = new Set(items.map((i) => i.school_item_id).filter(Boolean));
-  // The same event from two emails shows once: the parent's own copy wins over a shared one.
-  const seen = new Set(items.map(itemKey));
+  const kept: { key: string; form: string | null; class_form: string | null }[] = [];
+  const isRepeat = (i: Item | SchoolItem) => {
+    const key = dedupeKey(i);
+    if (kept.some((k) => k.key === key && scopesOverlap(k, i))) return true;
+    kept.push({ key, form: i.form, class_form: i.class_form });
+    return false;
+  };
+  const own = items.filter((i) => !isRepeat(i));
   const shared: VisibleItem[] = schoolItems
-    .filter((s) => {
-      if (claimed.has(s.id)) return false;
-      const key = `${itemKey(s)}|${s.form ?? ""}|${s.class_form ?? ""}`;
-      if (seen.has(itemKey(s)) || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
+    .filter((s) => !claimed.has(s.id) && !isRepeat(s))
     .map((s) => ({
       id: `school:${s.id}`,
       user_id: "",
@@ -136,6 +115,7 @@ export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): Vis
       child_id: null,
       form: s.form,
       class_form: s.class_form,
+      dedupe_key: s.dedupe_key,
       school_item_id: s.id,
       source_subject: null,
       source_from: s.source_from,
@@ -143,5 +123,5 @@ export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): Vis
       created_at: s.created_at,
       shared: true,
     }));
-  return [...items, ...shared];
+  return [...own, ...shared];
 }

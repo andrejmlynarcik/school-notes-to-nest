@@ -131,6 +131,7 @@ export type Database = {
       items: {
         Row: {
           class_form: string | null
+          dedupe_key: string | null
           form: string | null
           child_id: string | null
           created_at: string
@@ -151,6 +152,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           class_form?: string | null
+          dedupe_key?: string | null
           form?: string | null
           child_id?: string | null
           created_at?: string
@@ -170,6 +172,7 @@ export type Database = {
         }
         Update: {
           class_form?: string | null
+          dedupe_key?: string | null
           form?: string | null
           child_id?: string | null
           created_at?: string
@@ -224,6 +227,7 @@ export type Database = {
         Row: {
           fingerprint: string | null
           class_form: string | null
+          dedupe_key: string | null
           form: string | null
           created_at: string
           details: string | null
@@ -240,6 +244,7 @@ export type Database = {
         Insert: {
           fingerprint?: string | null
           class_form?: string | null
+          dedupe_key?: string | null
           form?: string | null
           created_at?: string
           details?: string | null
@@ -255,6 +260,7 @@ export type Database = {
         Update: {
           fingerprint?: string | null
           class_form?: string | null
+          dedupe_key?: string | null
           form?: string | null
           created_at?: string
           details?: string | null
