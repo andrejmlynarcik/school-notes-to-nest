@@ -49,6 +49,20 @@ export const itemsQuery = queryOptions({
   },
 });
 
+/** The parent's latest emails with what each one produced. */
+export const processedEmailsQuery = queryOptions({
+  queryKey: ["processed-emails"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("processed_emails")
+      .select("message_id,subject,processed_at,report")
+      .order("processed_at", { ascending: false })
+      .limit(20);
+    if (error) throw error;
+    return data;
+  },
+});
+
 export type SchoolItem = Tables<"school_items">;
 
 /** School-wide items every signed-in parent can see, soonest first. */

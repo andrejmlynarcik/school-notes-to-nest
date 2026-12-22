@@ -96,11 +96,16 @@ export function parseAiActions(text: string): { actions: AiAction[]; dropped: nu
   return { actions, dropped: shape.data.actions.length - actions.length };
 }
 
+const UNREADABLE = "Check this school email: ";
+
+export const isUnreadablePost = (a: Pick<AiAction, "kind" | "title">) =>
+  a.kind === "post" && a.title.startsWith(UNREADABLE);
+
 /** The board post a parent sees when SchoolHub could not organise a matched email by itself. */
 export function unreadableEmailPost(subject: string): AiAction {
   return {
     kind: "post",
-    title: `Check this school email: ${subject || "(no subject)"}`.slice(0, 300),
+    title: `${UNREADABLE}${subject || "(no subject)"}`.slice(0, 300),
     details:
       "SchoolHub couldn't organise this email automatically. Open it in your inbox to see what it asks of you.",
     starts_at: null,

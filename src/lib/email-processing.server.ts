@@ -12,9 +12,16 @@ import {
   forOwnChildren,
 } from "@/lib/school-items";
 import { dedupeKey } from "@/lib/dedupe";
+import {
+  failedReport,
+  organisedReport,
+  skippedReport,
+  type ImportReport,
+} from "@/lib/import-report";
 import { mergeEvents, parseDiary } from "@/lib/diary";
 import {
   emailImportSchema,
+  isUnreadablePost,
   parseAiActions,
   unreadableEmailPost,
   type AiAction,
@@ -26,6 +33,8 @@ export interface IncomingEmail {
   /** ISO 8601 with offset. */
   date: string;
   body: string;
+  /** Names of attachments whose text is not in the body. */
+  unreadAttachments?: string[];
 }
 
 /** How much of an email the AI reads; long newsletters with PDF attachments need room. */
@@ -301,6 +310,7 @@ export async function processEmail(
     let rows: { [key: string]: Json | undefined }[] = [];
     let matched = false;
     let shared = 0;
+    let report: ((created: number) => ImportReport) | null = null;
     if (opts.senderVerified && isGmailForwardingConfirmation(email)) {
       // Show the confirmation link and code so the parent can finish setting up forwarding.
       matched = true;
@@ -388,6 +398,20 @@ export async function processEmail(
           source_subject: email.subject,
           source_from: email.from,
         }));
+        report = (created) =>
+          organisedReport({
+            text: email.body,
+            sentAt: email.date,
+            actions,
+            children,
+            added: created + shared,
+            unreadAttachments: email.unreadAttachments,
+            incomplete:
+              actions.some(isUnreadablePost) ||
+              parseDiary(email.body, email.date).rest.length > aiInputLimit(),
+          });
+      } else {
+        report = skippedReport;
       }
     }
     // Unmatched emails are recorded too, so a redelivery is skipped without another AI call.
@@ -397,10 +421,38 @@ export async function processEmail(
       p_items: rows,
     });
     if (error) throw error;
+    if (report) {
+      // The items are saved by now, so a problem here must not fail (and repeat) the import.
+      const { error: reportError } = await db
+        .from("processed_emails")
+        .update({ subject: email.subject.slice(0, 500), report: report(count ?? 0) as Json })
+        .eq("user_id", userId)
+        .eq("message_id", messageId);
+      if (reportError) console.warn("Could not save the import report:", reportError.message);
+    }
     return { matched, created: count ?? 0, shared };
   } finally {
     await db.from("email_leases").delete().eq("lease_key", leaseKey).eq("token", token);
   }
+}
+
+/**
+ * Lists an email that failed every retry. It gets its own id, so running the original again later
+ * is not taken for a repeat.
+ */
+export async function recordFailedEmail(
+  userId: string,
+  messageId: string,
+  subject: string | null,
+): Promise<void> {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const { error } = await db.from("processed_emails").upsert({
+    user_id: userId,
+    message_id: `failed:${messageId}`,
+    subject,
+    report: failedReport() as Json,
+  });
+  if (error) throw error;
 }
 
 /** Organises an email the parent pasted in; identical pastes are recognised by content. */

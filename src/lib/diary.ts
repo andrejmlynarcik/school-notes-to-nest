@@ -25,6 +25,24 @@ const TRAILING = new RegExp(
   `^(.*?)[\\s:–—-]+(?=${WD}\\s*\\d)${DATE}\\s*(?:\\(inclusive\\))?\\s*$`,
   "i",
 );
+const ANY_DATE = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MON})(?:\\s*(20\\d\\d))?`, "gi");
+const NUMERIC_DATE = /\b(\d{1,2})\/(\d{1,2})\/((?:20)?\d\d)\b/g;
+
+/** Every upcoming day a text names ("13th January", "13/01/2027"), sorted, without repeats. */
+export function datesIn(text: string, sentAt: string): string[] {
+  const sent = new Date(sentAt);
+  const found = [
+    ...[...text.matchAll(ANY_DATE)].map((m) =>
+      resolveYear(MONTHS.indexOf(m[2]!.slice(0, 3).toLowerCase()), Number(m[1]), m[3], sent),
+    ),
+    ...[...text.matchAll(NUMERIC_DATE)].map((m) =>
+      isoDay(Number(m[3]!.slice(-2)) + 2000, Number(m[2]) - 1, Number(m[1])),
+    ),
+  ];
+  const today = sent.toISOString().slice(0, 10);
+  return [...new Set(found.filter((d): d is string => !!d && d > today))].sort();
+}
+
 /** The day column of a row: "Wednesday", "Mon – Weds", "Tuesday and Thursday". */
 const DAY_NAMES = new RegExp(`^${WD}(?:\\s*${JOIN}\\s*${WD})?\\s*`, "i");
 

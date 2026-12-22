@@ -113,22 +113,36 @@ export function isReadablePdf(a: AttachmentMeta): boolean {
   return pdf && !!a.download_url && (a.size ?? 0) > 0 && (a.size ?? 0) <= MAX_PDF_BYTES;
 }
 
-/** Downloads up to MAX_PDFS PDF attachments and returns their text, labelled by file name. */
+/** A small picture is a logo or signature; a larger one can be a poster. */
+const MIN_POSTER_BYTES = 100 * 1024;
+
+const isDecoration = (a: AttachmentMeta) =>
+  !!a.content_type?.toLowerCase().startsWith("image/") && (a.size ?? 0) < MIN_POSTER_BYTES;
+
+/**
+ * Downloads up to MAX_PDFS PDF attachments and returns their text, labelled by file name, and the
+ * names of the attachments it couldn't read: other file types, scans without text, failures.
+ */
 export async function attachmentText(
   attachments: AttachmentMeta[],
   fetchImpl: typeof fetch = fetch,
-): Promise<string> {
+): Promise<{ text: string; unread: string[] }> {
   const parts: string[] = [];
-  for (const a of attachments.filter(isReadablePdf).slice(0, MAX_PDFS)) {
+  const chosen = attachments.filter(isReadablePdf).slice(0, MAX_PDFS);
+  const nameOf = (a: AttachmentMeta) => a.filename ?? "unnamed attachment";
+  const unread = attachments.filter((a) => !chosen.includes(a) && !isDecoration(a)).map(nameOf);
+  for (const a of chosen) {
     try {
       const res = await fetchImpl(a.download_url!, { signal: AbortSignal.timeout(30_000) });
       if (!res.ok) throw new Error(`download failed [${res.status}]`);
       const text = await pdfToText(new Uint8Array(await res.arrayBuffer()));
       if (text) parts.push(`--- Attachment: ${a.filename ?? "document.pdf"} ---\n${text}`);
+      else unread.push(nameOf(a));
     } catch (e) {
       // One unreadable attachment shouldn't stop the email itself from being organised.
+      unread.push(nameOf(a));
       console.warn(`Could not read attachment ${a.filename ?? ""}:`, e);
     }
   }
-  return parts.join("\n\n");
+  return { text: parts.join("\n\n"), unread };
 }

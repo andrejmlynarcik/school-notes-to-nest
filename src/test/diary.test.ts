@@ -89,7 +89,9 @@ describe("reading a list of dates", () => {
     expect(events[0]!.details).toContain("the school's list says Friday");
   });
   it("keeps a row that names a child private", () => {
-    const { events } = parseDiary(`${TABLE}\n8th Mar | Monday | Ann meets the nurse`, SENT, ["Ann"]);
+    const { events } = parseDiary(`${TABLE}\n8th Mar | Monday | Ann meets the nurse`, SENT, [
+      "Ann",
+    ]);
     expect(events.at(-1)).toMatchObject({ child_name: "Ann", audience: "family" });
     expect(events[0]!.audience).toBe("school");
   });

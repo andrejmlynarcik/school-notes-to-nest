@@ -67,7 +67,7 @@ describe("PDF attachments", () => {
       .fn()
       .mockResolvedValueOnce(new Response(new Blob([pdf as BlobPart])))
       .mockResolvedValueOnce(new Response("gone", { status: 404 }));
-    const text = await attachmentText(
+    const { text, unread } = await attachmentText(
       [
         {
           filename: "newsletter.pdf",
@@ -87,5 +87,25 @@ describe("PDF attachments", () => {
     expect(text).toContain("--- Attachment: newsletter.pdf ---");
     expect(text).toContain("Christmas fair 12 December");
     expect(text).not.toContain("broken.pdf");
+    expect(unread).toEqual(["broken.pdf"]);
+  });
+  it("names documents it can't read, but not logos", async () => {
+    const file = (filename: string, content_type: string, size: number) => ({
+      filename,
+      content_type,
+      size,
+      download_url: "https://a",
+    });
+    const scan = makePdf("");
+    const { unread } = await attachmentText(
+      [
+        file("letter.docx", "application/msword", 5000),
+        file("logo.png", "image/png", 5000),
+        file("poster.jpg", "image/jpeg", 900_000),
+        file("scan.pdf", "application/pdf", scan.length),
+      ],
+      vi.fn().mockResolvedValue(new Response(new Blob([scan as BlobPart]))),
+    );
+    expect(unread).toEqual(["letter.docx", "poster.jpg", "scan.pdf"]);
   });
 });

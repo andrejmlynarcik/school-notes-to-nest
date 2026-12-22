@@ -6,6 +6,7 @@ import { Copy, Forward, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { getForwardingAddress, importSchoolEmail } from "@/lib/inbox.functions";
 import { PageHeader } from "@/components/ItemCard";
+import { RecentEmails } from "@/components/RecentEmails";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,7 @@ function Inbox() {
       }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["items"] });
+      qc.invalidateQueries({ queryKey: ["processed-emails"] });
       toast.success(
         r.matched
           ? `${r.created} new items saved${r.created === 0 ? " — this email may already be organised" : ""}`
@@ -194,6 +196,7 @@ function Inbox() {
           </form>
         )}
       </section>
+      <RecentEmails />
       <ClearImportedData />
     </div>
   );
