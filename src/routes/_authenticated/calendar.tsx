@@ -16,6 +16,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
 import { formColor, itemForm } from "@/lib/forms";
+import { isOnDay } from "@/lib/when";
 import { FormFilter } from "@/components/FormFilter";
 import { useFormFilter } from "@/hooks/use-form-filter";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
@@ -65,7 +66,7 @@ function CalendarPage() {
       (x): x is { i: (typeof items)[number]; form: string; d: Date } =>
         x.d !== null && x.i.kind !== "post" && filter.matches(x.i, children),
     );
-  const onDay = (day: Date) => dated.filter((x) => isSameDay(x.d, day));
+  const onDay = (day: Date) => dated.filter((x) => isOnDay(x.d, x.i.ends_at, day));
   const dayItems = onDay(selected).map((x) => x.i);
 
   return (

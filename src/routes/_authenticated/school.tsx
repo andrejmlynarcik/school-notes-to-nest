@@ -12,6 +12,7 @@ import { FormBadge } from "@/components/FormBadge";
 import { FormFilter } from "@/components/FormFilter";
 import { useFormFilter } from "@/hooks/use-form-filter";
 import { itemForm, normalizeForm } from "@/lib/forms";
+import { formatEventTime } from "@/lib/when";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,7 +53,7 @@ const stripe: Record<string, string> = {
 };
 
 function when(item: SchoolItem) {
-  if (item.starts_at) return format(new Date(item.starts_at), "EEE d MMM, HH:mm");
+  if (item.starts_at) return formatEventTime(item);
   if (item.due_date) return `Due ${format(new Date(item.due_date), "EEE d MMM")}`;
   return `Posted ${format(new Date(item.created_at), "d MMM")}`;
 }
