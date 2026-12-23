@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { groupUpcoming } from "@/lib/upcoming";
+
+const now = new Date("2027-01-13T12:00:00"); // a Wednesday
+const event = (title: string, starts_at: string, ends_at: string | null = null) => ({
+  title,
+  kind: "event",
+  starts_at,
+  ends_at,
+  due_date: null,
+});
+const task = (title: string, due_date: string, extra = {}) => ({
+  title,
+  kind: "task",
+  starts_at: null,
+  ends_at: null,
+  due_date,
+  ...extra,
+});
+
+describe("groupUpcoming", () => {
+  it("puts what's left to come under headings, soonest first", () => {
+    const groups = groupUpcoming(
+      [
+        event("March fair", "2027-03-02T10:00:00"),
+        event("Next Monday", "2027-01-18T09:00:00"),
+        event("Sunday mass", "2027-01-17T10:00:00"),
+        event("This morning", "2027-01-13T09:00:00"),
+        event("Yesterday", "2027-01-12T09:00:00"),
+        event("Book week", "2027-01-11T09:00:00", "2027-01-15T15:00:00"),
+        task("Late slip", "2027-01-12"),
+        task("Done slip", "2027-01-20", { done: true }),
+        task("Old shared slip", "2027-01-12", { shared: true }),
+        task("Due today", "2027-01-13"),
+      ],
+      now,
+    ).map((g) => [g.label, g.items.map((i) => i.title)]);
+    expect(groups).toEqual([
+      ["Overdue", ["Late slip"]],
+      ["Today", ["Book week", "Due today", "This morning"]],
+      ["This week", ["Sunday mass"]],
+      ["Next week", ["Next Monday"]],
+      ["March 2027", ["March fair"]],
+    ]);
+  });
+  it("is empty when nothing is coming up", () => {
+    expect(groupUpcoming([event("Old", "2026-12-01T09:00:00")], now)).toEqual([]);
+  });
+});

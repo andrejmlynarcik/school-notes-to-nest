@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
-import { FormFilter } from "@/components/FormFilter";
-import { useFormFilter } from "@/hooks/use-form-filter";
+import { ChildFilter } from "@/components/ChildFilter";
+import { useChildFilter } from "@/hooks/use-child-filter";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
 import { ItemDialog } from "@/components/ItemDialog";
 
@@ -30,14 +30,12 @@ function Board() {
   const { data: ownItems } = useSuspenseQuery(itemsQuery);
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
-  const filter = useFormFilter();
-  const classes = [...new Set(children.map((c) => c.class_form).filter((c) => !!c))] as string[];
-  // Shared school items show alongside the parent's own; tasks stay their own (they tick them off).
-  const items = mergeVisibleItems(ownItems, schoolItems)
-    .filter((i) => !i.shared || i.kind !== "task")
-    .filter((i) => filter.matches(i, children))
+  // Shared school notices show alongside the parent's own.
+  const allPosts = mergeVisibleItems(ownItems, schoolItems)
+    .filter((i) => i.kind === "post")
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const posts = items.filter((i) => i.kind === "post");
+  const filter = useChildFilter(children, allPosts);
+  const posts = filter.visible;
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
@@ -45,7 +43,7 @@ function Board() {
         subtitle="Announcements and newsletters, summarised."
         action={<ItemDialog kind="post" />}
       />
-      <FormFilter filter={filter} classes={classes} />
+      <ChildFilter filter={filter} />
       {posts.length === 0 ? (
         <p className="text-muted-foreground">No notices yet.</p>
       ) : (

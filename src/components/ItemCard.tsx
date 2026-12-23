@@ -4,8 +4,7 @@ import { Mail, School, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Child, Item, VisibleItem } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
-import { FormBadge } from "@/components/FormBadge";
-import { itemClassForm, itemForm } from "@/lib/forms";
+import { ScopeBadge } from "@/components/ScopeBadge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -69,12 +68,7 @@ export function ItemCard({ item, children }: { item: VisibleItem; children: Chil
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {when && <span className="font-medium text-foreground">{when}</span>}
             <ChildBadge child={child} />
-            {item.kind !== "post" && <FormBadge form={itemForm(item, children)} />}
-            {itemClassForm(item, children) && (
-              <span className="rounded-full border border-border px-2 py-0.5 font-medium text-foreground">
-                Class {itemClassForm(item, children)}
-              </span>
-            )}
+            <ScopeBadge item={item} children={children} />
             {shared && (
               <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
                 <School className="h-3 w-3" /> School
