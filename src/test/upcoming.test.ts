@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupUpcoming, isCurrent } from "@/lib/upcoming";
+import { groupUpNext, groupUpcoming, isCurrent } from "@/lib/upcoming";
 
 const now = new Date("2027-01-13T12:00:00"); // a Wednesday
 const event = (title: string, starts_at: string, ends_at: string | null = null) => ({
@@ -53,5 +53,30 @@ describe("groupUpcoming", () => {
     expect(isCurrent(lastDay, now)).toBe(true);
     expect(isCurrent(event("Over", "2027-01-07T00:00:00", "2027-01-12T00:00:00"), now)).toBe(false);
     expect(groupUpcoming([allDay, lastDay], now)).toMatchObject([{ label: "Today" }]);
+  });
+});
+
+describe("groupUpNext", () => {
+  it("shows only the next 7 days, a heading per day", () => {
+    const groups = groupUpNext(
+      [
+        event("Day eight", "2027-01-20T00:00:00"),
+        event("Day seven", "2027-01-19T18:00:00"),
+        event("Yesterday", "2027-01-12T09:00:00"),
+        event("Book week", "2027-01-11T00:00:00", "2027-01-15T00:00:00"),
+        event("Tomorrow's trip", "2027-01-14T09:00:00"),
+        event("Non-uniform day", "2027-01-13T00:00:00"),
+        task("Overdue slip", "2027-01-12"),
+        task("Done slip", "2027-01-15", { done: true }),
+        task("Pay for trip", "2027-01-15"),
+      ],
+      now,
+    ).map((g) => [g.label, g.items.map((i) => i.title)]);
+    expect(groups).toEqual([
+      ["Today", ["Book week", "Non-uniform day"]],
+      ["Tomorrow", ["Tomorrow's trip"]],
+      ["Friday 15 January", ["Pay for trip"]],
+      ["Tuesday 19 January", ["Day seven"]],
+    ]);
   });
 });
