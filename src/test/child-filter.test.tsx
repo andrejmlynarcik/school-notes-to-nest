@@ -5,7 +5,7 @@ import { useChildFilter } from "@/hooks/use-child-filter";
 import {
   ALL_CLASSES,
   MY_CHILDREN,
-  OWN_CLASS,
+  isWholeSchool,
   matchesChoice,
   resolveChoice,
 } from "@/lib/child-filter";
@@ -50,9 +50,8 @@ describe("items that matter to a parent", () => {
   it("falls back to my children when a saved choice no longer applies", () => {
     expect(resolveChoice("removed", both, true)).toBe(MY_CHILDREN);
     expect(resolveChoice(ALL_CLASSES, both, false)).toBe(MY_CHILDREN);
-    expect(resolveChoice("emma", [emma], true)).toBe(MY_CHILDREN);
+    expect(resolveChoice("emma", [emma], true)).toBe("emma");
     expect(resolveChoice("jack", both, false)).toBe("jack");
-    expect(resolveChoice(OWN_CLASS, both, false)).toBe(MY_CHILDREN);
   });
 });
 
@@ -91,13 +90,30 @@ describe("ChildFilter", () => {
     render(<Page children={both} rows={items.slice(0, 3)} />);
     expect(screen.queryByRole("button", { name: "All classes" })).toBeNull();
   });
-  it("lets a parent of one child hide whole-school items", () => {
-    render(<Page children={[emma]} rows={items.slice(0, 3)} />);
+  it("has the same options for one child as for several", () => {
+    const options = (children: Child[]) => {
+      render(<Page children={children} rows={items.slice(0, 3)} />);
+      const names = screen.getAllByRole("button").map((b) => b.textContent);
+      expect(screen.getByRole("switch", { name: "Whole school" })).toBeTruthy();
+      cleanup();
+      return names;
+    };
+    expect(options([emma])).toEqual(["All my children", "Emma4R"]);
+    expect(options(both)).toEqual(["All my children", "Emma4R", "Jack6H"]);
+  });
+  it.each([[[emma]], [both]])("hides whole-school items when switched off", (children) => {
+    render(<Page children={children} rows={items.slice(0, 3)} />);
     expect(screen.getByText("Whole school fair")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Only Year 4 and 4R" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Whole school" }));
     expect(screen.queryByText("Whole school fair")).toBeNull();
     expect(screen.getByText("Year 4 trip")).toBeTruthy();
     expect(screen.getByText("4R assembly")).toBeTruthy();
+  });
+  it("doesn't count a parent's own entry as whole-school", () => {
+    expect(isWholeSchool({ user_id: "u" }, both)).toBe(false);
+    expect(isWholeSchool({ user_id: "u", source_from: "info@school" }, both)).toBe(true);
+    expect(isWholeSchool({ user_id: "u", school_item_id: "s" }, both)).toBe(true);
+    expect(isWholeSchool({}, both)).toBe(true);
   });
   it("shows for a new account with no events yet", () => {
     render(<Page children={[emma]} rows={[]} />);

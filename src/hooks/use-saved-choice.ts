@@ -13,11 +13,11 @@ function read(key: string): string | null {
 }
 
 function write(key: string, value: string) {
-  memory.set(key, value);
   try {
     window.localStorage.setItem(key, value);
+    memory.delete(key);
   } catch {
-    // Storage is blocked: the in-memory copy is enough.
+    memory.set(key, value);
   }
   listeners.forEach((notify) => notify());
 }
