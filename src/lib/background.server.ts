@@ -1,6 +1,6 @@
 import { Inngest, NonRetriableError } from "inngest";
 import { serve } from "inngest/edge";
-import { processEmail } from "@/lib/email-processing.server";
+import { processEmail, recordFailedEmail } from "@/lib/email-processing.server";
 import { fetchReceivedEmail } from "@/lib/inbound.server";
 
 export const EMAIL_RECEIVED = "schoolhub/email.received";
@@ -33,6 +33,15 @@ function build() {
       triggers: [{ event: EMAIL_RECEIVED }],
       retries: 4,
       concurrency: [{ limit: 1, key: "event.data.userId" }, { limit: 5 }],
+      // Every retry failed: say so in the parent's list of emails instead of staying silent.
+      onFailure: async ({ event }) => {
+        const { userId, emailId } = event.data.event.data as { userId?: string; emailId?: string };
+        if (!userId || !emailId) return;
+        const subject = await fetchReceivedEmail(emailId)
+          .then((r) => r.email.subject)
+          .catch(() => null);
+        await recordFailedEmail(userId, `resend:${emailId}`, subject);
+      },
     },
     async ({ event, step }) => {
       const { userId, emailId } = event.data as { userId?: unknown; emailId?: unknown };

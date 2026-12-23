@@ -77,7 +77,8 @@ export function tidyTitle(title: string): string {
   const tidy = title
     .replace(/\(\s*\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\.?\s*\)/g, " ")
     .replace(/\b(?:[Ff]or\s+)?(?:[Cc]lass\s+)?[3-6][A-Z]{1,3}\b/g, " ")
-    .replace(/\b(?:for\s+)?y(?:ea)?r\.?\s*[3-6]\b/gi, " ")
+    // "Year 4/5" stays: no badge shows two years.
+    .replace(/\b(?:for\s+)?y(?:ea)?r\.?\s*[3-6]\b(?!\s*(?:\/|&|and|-)\s*[3-6]\b)/gi, " ")
     .replace(/\(\s*\)/g, " ")
     .replace(/\s*[–—-]\s*(?=[–—-]|$)/g, " ")
     .replace(/^\s*[–—:-]\s*/, "")
@@ -88,7 +89,7 @@ export function tidyTitle(title: string): string {
   return tidy.length >= 3 ? tidy : title.trim();
 }
 
-const nameIn = (name: string, text: string) =>
+export const nameIn = (name: string, text: string) =>
   !!name.trim() &&
   new RegExp(`\\b${name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text);
 

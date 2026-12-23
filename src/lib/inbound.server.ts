@@ -77,14 +77,15 @@ export async function fetchReceivedEmail(
   // Prefer the HTML version: plain-text parts of newsletters often drop the links.
   const message = (data.html ? stripHtml(data.html) : "") || data.text?.trim() || "";
   const attachments = await listAttachments(emailId, apiKey);
-  const pdfText = attachments.length ? await attachmentText(attachments) : "";
-  const body = [message, pdfText].filter(Boolean).join("\n\n");
+  const pdfs = await attachmentText(attachments);
+  const body = [message, pdfs.text].filter(Boolean).join("\n\n");
   return {
     email: {
       from: data.from,
       subject: data.subject?.trim() || "(no subject)",
       date: new Date(data.created_at).toISOString(),
       body: body.slice(0, 80000),
+      unreadAttachments: pdfs.unread,
     },
     senderVerified: data.authentication?.dkim === "pass" && data.authentication?.dmarc === "pass",
   };

@@ -5,7 +5,7 @@
 export const SCHOOL_FORMS = ["Year 3", "Year 4", "Year 5", "Year 6"] as const;
 export type SchoolForm = (typeof SCHOOL_FORMS)[number];
 
-/** Filter and legend value for items that belong to no year group. */
+/** Stands in for the year group of items that belong to no year group. */
 export const WHOLE_SCHOOL = "Whole school";
 
 export const formColorClass: Record<string, string> = {
@@ -41,9 +41,6 @@ export function itemForm(
 export function formColor(form: string): string {
   return formColorClass[form] ?? formColorClass[WHOLE_SCHOOL]!;
 }
-
-/** Legend entries, in order: every year group, then the whole school. */
-export const FORM_LEGEND = [...SCHOOL_FORMS, WHOLE_SCHOOL] as const;
 
 /** Reads "4r", " 4R ", "4-R" as "4R": a year digit (3-6) and up to three letters. Else null. */
 export function normalizeClassForm(value: string | null | undefined): string | null {

@@ -142,7 +142,7 @@ async function callOnce(
   if (!res.ok)
     return { ok: false as const, status: res.status, error: text.slice(0, 300), usage: null };
   const body = JSON.parse(text) as {
-    choices?: { message?: { content?: string | null } }[];
+    choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
   const content = body.choices?.[0]?.message?.content;
@@ -151,7 +151,12 @@ async function callOnce(
     completionTokens: body.usage?.completion_tokens ?? null,
   };
   return content
-    ? { ok: true as const, content, usage }
+    ? {
+        ok: true as const,
+        content,
+        usage,
+        truncated: body.choices?.[0]?.finish_reason === "length",
+      }
     : { ok: false as const, status: 502, error: "empty reply", usage };
 }
 
@@ -159,6 +164,7 @@ async function callOnce(
  * Asks for a JSON reply. Tries each provider in turn, starting `startAt` places into the list so
  * a retry goes to a different provider. On each provider it asks for the JSON schema first and,
  * if the provider rejects that request shape (HTTP 400), for plain JSON with the schema in the prompt.
+ * `truncated` means the model ran out of output room, so its answer is missing items.
  */
 type Usage = { promptTokens: number | null; completionTokens: number | null };
 
@@ -188,7 +194,7 @@ export async function completeJson(
     /** Called after every request, for the admin usage figures. */
     onAttempt?: (a: AiAttempt) => void;
   } = {},
-): Promise<{ text: string; provider: ProviderId }> {
+): Promise<{ text: string; provider: ProviderId; truncated: boolean }> {
   const providers = configuredProviders(env);
   if (providers.length === 0) throw new AiUnavailableError([]);
   const ordered = providers.map((_, i) => providers[(i + startAt) % providers.length]!);
@@ -230,8 +236,10 @@ export async function completeJson(
         });
       try {
         const r = await callOnce(p, messages, format, fetchImpl);
-        report(r.ok, r.ok ? 200 : r.status, r.usage, r.ok ? null : r.error);
-        if (r.ok) return { text: extractJsonText(r.content), provider: p.id };
+        const problem = !r.ok ? r.error : r.truncated ? "reply cut off at the output limit" : null;
+        report(r.ok, r.ok ? 200 : r.status, r.usage, problem);
+        if (r.ok)
+          return { text: extractJsonText(r.content), provider: p.id, truncated: r.truncated };
         failures.push(`${p.id} ${r.status}`);
         console.warn(`AI provider ${p.id} (${p.model}) failed [${r.status}]: ${r.error}`);
         // Only a rejected request shape is worth retrying on the same provider.

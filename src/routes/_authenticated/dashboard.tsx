@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { isAfter, startOfDay } from "date-fns";
 import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
-import { FormFilter } from "@/components/FormFilter";
-import { useFormFilter } from "@/hooks/use-form-filter";
+import { ChildFilter } from "@/components/ChildFilter";
+import { useChildFilter } from "@/hooks/use-child-filter";
+import { isCurrent } from "@/lib/upcoming";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -30,27 +30,27 @@ function Dashboard() {
   const { data: ownItems } = useSuspenseQuery(itemsQuery);
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
-  const filter = useFormFilter();
-  const classes = [...new Set(children.map((c) => c.class_form).filter((c) => !!c))] as string[];
   // Shared school items show alongside the parent's own; tasks stay their own (they tick them off).
-  const items = mergeVisibleItems(ownItems, schoolItems)
-    .filter((i) => !i.shared || i.kind !== "task")
-    .filter((i) => filter.matches(i, children))
+  const current = mergeVisibleItems(ownItems, schoolItems)
+    .filter((i) =>
+      i.kind === "event" ? isCurrent(i) : i.kind === "task" ? !i.shared && !i.done : true,
+    )
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const today = startOfDay(new Date());
+  const filter = useChildFilter(children, current);
+  const items = filter.visible;
   const events = items
-    .filter((i) => i.kind === "event" && i.starts_at && isAfter(new Date(i.starts_at), today))
+    .filter((i) => i.kind === "event")
     .sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""))
     .slice(0, 5);
   const tasks = items
-    .filter((i) => i.kind === "task" && !i.done)
+    .filter((i) => i.kind === "task")
     .sort((a, b) => (a.due_date ?? "9").localeCompare(b.due_date ?? "9"))
     .slice(0, 6);
   const posts = items.filter((i) => i.kind === "post").slice(0, 4);
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="This week" subtitle="Everything the school sent, sorted." />
-      <FormFilter filter={filter} classes={classes} />
+      <ChildFilter filter={filter} />
       <section className="week-banner mb-8 relative overflow-hidden py-8 pl-6 pr-24 sm:px-8 sm:py-10">
         <img
           src="/images/school-week.png"

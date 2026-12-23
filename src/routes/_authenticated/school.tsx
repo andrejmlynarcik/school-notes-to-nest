@@ -8,10 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { childrenQuery, itemsQuery, schoolItemsQuery, type SchoolItem } from "@/lib/data";
 import { PageHeader } from "@/components/ItemCard";
 import { ChildBadge } from "@/components/ChildBadge";
-import { FormBadge } from "@/components/FormBadge";
-import { FormFilter } from "@/components/FormFilter";
-import { useFormFilter } from "@/hooks/use-form-filter";
-import { itemForm, normalizeForm } from "@/lib/forms";
+import { ScopeBadge } from "@/components/ScopeBadge";
+import { ChildFilter } from "@/components/ChildFilter";
+import { useChildFilter } from "@/hooks/use-child-filter";
+import { normalizeForm } from "@/lib/forms";
+import { isCurrent, itemDate } from "@/lib/upcoming";
+import { formatEventTime } from "@/lib/when";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,19 +54,16 @@ const stripe: Record<string, string> = {
 };
 
 function when(item: SchoolItem) {
-  if (item.starts_at) return format(new Date(item.starts_at), "EEE d MMM, HH:mm");
+  if (item.starts_at) return formatEventTime(item);
   if (item.due_date) return `Due ${format(new Date(item.due_date), "EEE d MMM")}`;
   return `Posted ${format(new Date(item.created_at), "d MMM")}`;
 }
 
 /** Upcoming dated items first (soonest first), then undated notices (newest first). */
 function sortForParents(items: SchoolItem[], now = new Date()) {
-  const today = now.toISOString().slice(0, 10);
-  const dateOf = (i: SchoolItem) => i.starts_at?.slice(0, 10) ?? i.due_date ?? null;
-  const upcoming = items
-    .filter((i) => (dateOf(i) ?? "") >= today)
-    .sort((a, b) => (dateOf(a) ?? "").localeCompare(dateOf(b) ?? ""));
-  const notices = items.filter((i) => dateOf(i) === null);
+  const time = (i: SchoolItem) => itemDate(i)?.getTime() ?? 0;
+  const upcoming = items.filter((i) => isCurrent(i, now)).sort((a, b) => time(a) - time(b));
+  const notices = items.filter((i) => itemDate(i) === null);
   return { upcoming, notices };
 }
 
@@ -73,10 +72,8 @@ function School() {
   const { data: items } = useSuspenseQuery(itemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   const claimed = new Map(items.filter((i) => i.school_item_id).map((i) => [i.school_item_id!, i]));
-  const filter = useFormFilter();
-  const { upcoming, notices } = sortForParents(
-    schoolItems.filter((i) => filter.matches(i, children)),
-  );
+  const filter = useChildFilter(children, schoolItems);
+  const { upcoming, notices } = sortForParents(filter.visible);
 
   const list = (rows: SchoolItem[]) => (
     <div className="space-y-3">
@@ -91,8 +88,7 @@ function School() {
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {when(item)}
-                  <FormBadge form={itemForm(item, children)} />
-                  {item.class_form && <span>Class {item.class_form}</span>}
+                  <ScopeBadge item={item} children={children} />
                 </p>
                 <h3 className="mt-1 font-semibold">{item.title}</h3>
                 {item.details && (
@@ -128,10 +124,7 @@ function School() {
         </p>
       ) : (
         <div className="space-y-10">
-          <FormFilter
-            filter={filter}
-            classes={[...new Set(children.map((c) => c.class_form).filter((c) => !!c))] as string[]}
-          />
+          <ChildFilter filter={filter} />
           {upcoming.length > 0 && (
             <section>
               <h2 className="mb-3 text-lg font-semibold">Coming up</h2>
