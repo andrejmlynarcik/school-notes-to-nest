@@ -2,7 +2,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
-import { ALL_CLASSES, MY_CHILDREN, matchesChoice, resolveChoice } from "@/lib/child-filter";
+import {
+  ALL_CLASSES,
+  MY_CHILDREN,
+  OWN_CLASS,
+  matchesChoice,
+  resolveChoice,
+} from "@/lib/child-filter";
 import type { Child } from "@/lib/data";
 
 const child = (id: string, name: string, cls: string) =>
@@ -46,6 +52,7 @@ describe("items that matter to a parent", () => {
     expect(resolveChoice(ALL_CLASSES, both, false)).toBe(MY_CHILDREN);
     expect(resolveChoice("emma", [emma], true)).toBe(MY_CHILDREN);
     expect(resolveChoice("jack", both, false)).toBe("jack");
+    expect(resolveChoice(OWN_CLASS, both, false)).toBe(MY_CHILDREN);
   });
 });
 
@@ -84,8 +91,16 @@ describe("ChildFilter", () => {
     render(<Page children={both} rows={items.slice(0, 3)} />);
     expect(screen.queryByRole("button", { name: "All classes" })).toBeNull();
   });
-  it("disappears for one child when there is nothing to choose", () => {
+  it("lets a parent of one child hide whole-school items", () => {
     render(<Page children={[emma]} rows={items.slice(0, 3)} />);
-    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.getByText("Whole school fair")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Only Year 4 and 4R" }));
+    expect(screen.queryByText("Whole school fair")).toBeNull();
+    expect(screen.getByText("Year 4 trip")).toBeTruthy();
+    expect(screen.getByText("4R assembly")).toBeTruthy();
+  });
+  it("shows for a new account with no events yet", () => {
+    render(<Page children={[emma]} rows={[]} />);
+    expect(screen.getByRole("button", { name: /Emma/ })).toBeTruthy();
   });
 });

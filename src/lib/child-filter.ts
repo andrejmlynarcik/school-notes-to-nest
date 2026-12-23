@@ -1,11 +1,13 @@
 // Which items matter to a parent, worked out from their children's classes.
-import { appliesToClass, normalizeClassForm } from "@/lib/forms";
+import { WHOLE_SCHOOL, appliesToClass, itemForm, normalizeClassForm } from "@/lib/forms";
 
 type Scoped = { form?: string | null; class_form?: string | null; child_id?: string | null };
 type ChildScope = { id: string; class_name: string | null; class_form?: string | null };
 
 /** Everything for any of the parent's children. */
 export const MY_CHILDREN = "mine";
+/** With one child: only their class and year group, without whole-school items. */
+export const OWN_CLASS = "class";
 /** Every item, including those for classes none of the children are in. */
 export const ALL_CLASSES = "all";
 
@@ -30,11 +32,15 @@ export function isForAnyChild(item: Scoped, children: ChildScope[]): boolean {
  */
 export function resolveChoice(saved: string, children: ChildScope[], hasOthers: boolean): string {
   if (saved === ALL_CLASSES) return hasOthers ? ALL_CLASSES : MY_CHILDREN;
+  if (saved === OWN_CLASS) return children.length === 1 ? OWN_CLASS : MY_CHILDREN;
   return children.length > 1 && children.some((c) => c.id === saved) ? saved : MY_CHILDREN;
 }
 
 export function matchesChoice(item: Scoped, children: ChildScope[], choice: string): boolean {
   if (choice === ALL_CLASSES) return true;
+  if (choice === OWN_CLASS) {
+    return isForAnyChild(item, children) && itemForm(item, children) !== WHOLE_SCHOOL;
+  }
   const child = children.find((c) => c.id === choice);
   return child ? isForChild(item, child, children) : isForAnyChild(item, children);
 }
