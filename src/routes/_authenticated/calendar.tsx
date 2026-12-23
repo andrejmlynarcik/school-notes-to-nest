@@ -23,7 +23,7 @@ import {
   type VisibleItem,
 } from "@/lib/data";
 import { formColor, itemForm } from "@/lib/forms";
-import { groupUpcoming, itemDate } from "@/lib/upcoming";
+import { groupUpNext, groupUpcoming, itemDate } from "@/lib/upcoming";
 import { useSavedChoice } from "@/hooks/use-saved-choice";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
@@ -62,7 +62,7 @@ function CalendarPage() {
     mergeVisibleItems(ownItems, schoolItems).filter((i) => i.kind !== "post" && itemDate(i)),
   );
   const items = filter.visible;
-  const [view, setView] = useSavedChoice("schoolhub.calendar-view", "upcoming");
+  const [view, setView] = useSavedChoice("schoolhub.calendar-view", "next");
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(() => new Date());
   const days = eachDayOfInterval({
@@ -87,13 +87,25 @@ function CalendarPage() {
         action={<ItemDialog kind="event" defaultDate={format(selected, "yyyy-MM-dd")} />}
       />
       <ChildFilter filter={filter} />
-      <Tabs value={view === "month" ? "month" : "upcoming"} onValueChange={setView}>
+      <Tabs value={["upcoming", "month"].includes(view) ? view : "next"} onValueChange={setView}>
         <TabsList className="mb-4">
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+          <TabsTrigger value="next">Up next</TabsTrigger>
+          <TabsTrigger value="upcoming">All upcoming</TabsTrigger>
           <TabsTrigger value="month">Month</TabsTrigger>
         </TabsList>
+        <TabsContent value="next">
+          <GroupedList
+            groups={groupUpNext(items)}
+            empty="Nothing in the next 7 days."
+            children={children}
+          />
+        </TabsContent>
         <TabsContent value="upcoming">
-          <UpcomingList items={items} children={children} />
+          <GroupedList
+            groups={groupUpcoming(items)}
+            empty="Nothing coming up."
+            children={children}
+          />
         </TabsContent>
         <TabsContent value="month">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -176,9 +188,16 @@ function CalendarPage() {
   );
 }
 
-function UpcomingList({ items, children }: { items: VisibleItem[]; children: Child[] }) {
-  const groups = groupUpcoming(items);
-  if (groups.length === 0) return <p className="text-muted-foreground">Nothing coming up.</p>;
+function GroupedList({
+  groups,
+  empty,
+  children,
+}: {
+  groups: { label: string; items: VisibleItem[] }[];
+  empty: string;
+  children: Child[];
+}) {
+  if (groups.length === 0) return <p className="text-muted-foreground">{empty}</p>;
   return (
     <div className="max-w-3xl space-y-8">
       {groups.map((g) => (

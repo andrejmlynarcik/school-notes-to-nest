@@ -1,4 +1,4 @@
-import { addWeeks, endOfWeek, format, isSameDay, startOfDay } from "date-fns";
+import { addDays, addWeeks, endOfWeek, format, isSameDay, startOfDay } from "date-fns";
 import { isOnDay } from "@/lib/when";
 
 type Dated = {
@@ -61,4 +61,32 @@ export function groupUpcoming<T extends Dated>(
     if (label) groups.set(label, [...(groups.get(label) ?? []), item]);
   }
   return [...groups].filter(([, g]) => g.length > 0).map(([label, g]) => ({ label, items: g }));
+}
+
+/**
+ * The next 7 days, starting today, under a heading for each day that has something on. An event
+ * already running counts as today. Finished and overdue tasks are left out.
+ */
+export function groupUpNext<T extends Dated>(
+  items: T[],
+  now = new Date(),
+): { label: string; items: T[] }[] {
+  const today = startOfDay(now);
+  const end = addDays(today, 7);
+  const groups = new Map<string, T[]>();
+  const current = items
+    .filter((item) => isCurrent(item, now) && !(item.kind === "task" && item.done))
+    .map((item) => ({ item, date: itemDate(item)! }))
+    .filter(({ date }) => date < end)
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  for (const { item, date } of current) {
+    const label =
+      date < addDays(today, 1)
+        ? "Today"
+        : isSameDay(date, addDays(today, 1))
+          ? "Tomorrow"
+          : format(date, "EEEE d MMMM");
+    groups.set(label, [...(groups.get(label) ?? []), item]);
+  }
+  return [...groups].map(([label, g]) => ({ label, items: g }));
 }
