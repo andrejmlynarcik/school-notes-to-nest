@@ -279,17 +279,23 @@ export type Database = {
         Row: {
           message_id: string
           processed_at: string
+          report: Json | null
+          subject: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           message_id: string
           processed_at?: string
+          report?: Json | null
+          subject?: string | null
           user_id: string
         }
         Update: {
           message_id?: string
           processed_at?: string
+          report?: Json | null
+          subject?: string | null
           user_id?: string
         }
         Relationships: []

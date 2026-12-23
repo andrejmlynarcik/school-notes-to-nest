@@ -1,4 +1,5 @@
 import { addWeeks, endOfWeek, format, isSameDay, startOfDay } from "date-fns";
+import { isOnDay } from "@/lib/when";
 
 type Dated = {
   kind: string;
@@ -13,6 +14,16 @@ type Dated = {
 export function itemDate(item: Pick<Dated, "starts_at" | "due_date">): Date | null {
   if (item.starts_at) return new Date(item.starts_at);
   return item.due_date ? new Date(`${item.due_date}T00:00`) : null;
+}
+
+/** Whether a dated item is today, still running or to come. False when it has no date. */
+export function isCurrent(
+  item: Pick<Dated, "starts_at" | "ends_at" | "due_date">,
+  now = new Date(),
+): boolean {
+  const today = startOfDay(now);
+  const date = itemDate(item);
+  return !!date && (date >= today || isOnDay(date, item.ends_at, today));
 }
 
 /**
@@ -31,7 +42,7 @@ export function groupUpcoming<T extends Dated>(
     if (item.kind === "task" && item.done) return null;
     if (date < today) {
       if (item.kind === "task") return item.shared ? null : "Overdue";
-      return item.ends_at && new Date(item.ends_at) > today ? "Today" : null;
+      return isCurrent(item, now) ? "Today" : null;
     }
     if (isSameDay(date, today)) return "Today";
     if (date <= thisWeek) return "This week";

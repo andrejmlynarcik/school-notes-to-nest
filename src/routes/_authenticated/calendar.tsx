@@ -27,6 +27,7 @@ import { groupUpcoming, itemDate } from "@/lib/upcoming";
 import { useSavedChoice } from "@/hooks/use-saved-choice";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
+import { isOnDay } from "@/lib/when";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
 import { ItemDialog } from "@/components/ItemDialog";
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,7 @@ function CalendarPage() {
       d: itemDate(i),
     }))
     .filter((x): x is { i: (typeof items)[number]; form: string; d: Date } => x.d !== null);
-  const onDay = (day: Date) => dated.filter((x) => isSameDay(x.d, day));
+  const onDay = (day: Date) => dated.filter((x) => isOnDay(x.d, x.i.ends_at, day));
   const dayItems = onDay(selected).map((x) => x.i);
 
   return (

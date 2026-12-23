@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { isAfter, startOfDay } from "date-fns";
 import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
+import { isCurrent } from "@/lib/upcoming";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -31,14 +31,9 @@ function Dashboard() {
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   // Shared school items show alongside the parent's own; tasks stay their own (they tick them off).
-  const today = startOfDay(new Date());
   const current = mergeVisibleItems(ownItems, schoolItems)
     .filter((i) =>
-      i.kind === "event"
-        ? i.starts_at && isAfter(new Date(i.starts_at), today)
-        : i.kind === "task"
-          ? !i.shared && !i.done
-          : true,
+      i.kind === "event" ? isCurrent(i) : i.kind === "task" ? !i.shared && !i.done : true,
     )
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const filter = useChildFilter(children, current);

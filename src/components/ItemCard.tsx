@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Child, Item, VisibleItem } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
 import { ScopeBadge } from "@/components/ScopeBadge";
+import { formatEventTime } from "@/lib/when";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,7 +42,7 @@ export function ItemCard({ item, children }: { item: VisibleItem; children: Chil
   const { toggle, remove } = useItemActions();
   const child = children.find((c) => c.id === item.child_id);
   const when = item.starts_at
-    ? format(new Date(item.starts_at), "EEE d MMM, HH:mm")
+    ? formatEventTime(item)
     : item.due_date
       ? `Due ${format(new Date(item.due_date), "EEE d MMM")}`
       : null;

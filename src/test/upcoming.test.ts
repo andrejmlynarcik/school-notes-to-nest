@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupUpcoming } from "@/lib/upcoming";
+import { groupUpcoming, isCurrent } from "@/lib/upcoming";
 
 const now = new Date("2027-01-13T12:00:00"); // a Wednesday
 const event = (title: string, starts_at: string, ends_at: string | null = null) => ({
@@ -45,5 +45,13 @@ describe("groupUpcoming", () => {
   });
   it("is empty when nothing is coming up", () => {
     expect(groupUpcoming([event("Old", "2026-12-01T09:00:00")], now)).toEqual([]);
+  });
+  it("keeps all-day events today and several-day events on their last day", () => {
+    const allDay = event("Non-uniform day", "2027-01-13T00:00:00");
+    const lastDay = event("Assessment week", "2027-01-07T00:00:00", "2027-01-13T00:00:00");
+    expect(isCurrent(allDay, now)).toBe(true);
+    expect(isCurrent(lastDay, now)).toBe(true);
+    expect(isCurrent(event("Over", "2027-01-07T00:00:00", "2027-01-12T00:00:00"), now)).toBe(false);
+    expect(groupUpcoming([allDay, lastDay], now)).toMatchObject([{ label: "Today" }]);
   });
 });

@@ -12,6 +12,8 @@ import { ScopeBadge } from "@/components/ScopeBadge";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
 import { normalizeForm } from "@/lib/forms";
+import { isCurrent, itemDate } from "@/lib/upcoming";
+import { formatEventTime } from "@/lib/when";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,19 +54,16 @@ const stripe: Record<string, string> = {
 };
 
 function when(item: SchoolItem) {
-  if (item.starts_at) return format(new Date(item.starts_at), "EEE d MMM, HH:mm");
+  if (item.starts_at) return formatEventTime(item);
   if (item.due_date) return `Due ${format(new Date(item.due_date), "EEE d MMM")}`;
   return `Posted ${format(new Date(item.created_at), "d MMM")}`;
 }
 
 /** Upcoming dated items first (soonest first), then undated notices (newest first). */
 function sortForParents(items: SchoolItem[], now = new Date()) {
-  const today = now.toISOString().slice(0, 10);
-  const dateOf = (i: SchoolItem) => i.starts_at?.slice(0, 10) ?? i.due_date ?? null;
-  const upcoming = items
-    .filter((i) => (dateOf(i) ?? "") >= today)
-    .sort((a, b) => (dateOf(a) ?? "").localeCompare(dateOf(b) ?? ""));
-  const notices = items.filter((i) => dateOf(i) === null);
+  const time = (i: SchoolItem) => itemDate(i)?.getTime() ?? 0;
+  const upcoming = items.filter((i) => isCurrent(i, now)).sort((a, b) => time(a) - time(b));
+  const notices = items.filter((i) => itemDate(i) === null);
   return { upcoming, notices };
 }
 

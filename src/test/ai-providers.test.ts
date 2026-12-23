@@ -58,7 +58,7 @@ describe("calling providers", () => {
       .mockResolvedValueOnce(new Response("slow down", { status: 429 }))
       .mockResolvedValueOnce(reply('{"actions":[]}'));
     const r = await completeJson(opts, { env: all, fetchImpl });
-    expect(r).toEqual({ text: '{"actions":[]}', provider: "gemini" });
+    expect(r).toEqual({ text: '{"actions":[]}', provider: "gemini", truncated: false });
     expect(fetchImpl.mock.calls[0]?.[0]).toContain("groq.com");
   });
   it("retries the same provider with plain JSON when the schema request is rejected", async () => {
