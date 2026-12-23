@@ -6,8 +6,6 @@ type ChildScope = { id: string; class_name: string | null; class_form?: string |
 
 /** Everything for any of the parent's children. */
 export const MY_CHILDREN = "mine";
-/** With one child: only their class and year group, without whole-school items. */
-export const OWN_CLASS = "class";
 /** Every item, including those for classes none of the children are in. */
 export const ALL_CLASSES = "all";
 
@@ -27,20 +25,32 @@ export function isForAnyChild(item: Scoped, children: ChildScope[]): boolean {
 }
 
 /**
+ * Whether an item is a school item for everyone. One the parent typed in themselves is not, even
+ * with no child or class on it.
+ */
+export function isWholeSchool(
+  item: Scoped & {
+    user_id?: string;
+    source_from?: string | null;
+    school_item_id?: string | null;
+  },
+  children: ChildScope[],
+): boolean {
+  const typedIn = !!item.user_id && !item.source_from && !item.school_item_id;
+  return !typedIn && itemForm(item, children) === WHOLE_SCHOOL;
+}
+
+/**
  * The choice to apply on a page. A saved choice that no longer means anything there (a removed
  * child, or "all classes" when there are no other classes' items) becomes "my children".
  */
 export function resolveChoice(saved: string, children: ChildScope[], hasOthers: boolean): string {
   if (saved === ALL_CLASSES) return hasOthers ? ALL_CLASSES : MY_CHILDREN;
-  if (saved === OWN_CLASS) return children.length === 1 ? OWN_CLASS : MY_CHILDREN;
-  return children.length > 1 && children.some((c) => c.id === saved) ? saved : MY_CHILDREN;
+  return children.some((c) => c.id === saved) ? saved : MY_CHILDREN;
 }
 
 export function matchesChoice(item: Scoped, children: ChildScope[], choice: string): boolean {
   if (choice === ALL_CLASSES) return true;
-  if (choice === OWN_CLASS) {
-    return isForAnyChild(item, children) && itemForm(item, children) !== WHOLE_SCHOOL;
-  }
   const child = children.find((c) => c.id === choice);
   return child ? isForChild(item, child, children) : isForAnyChild(item, children);
 }
