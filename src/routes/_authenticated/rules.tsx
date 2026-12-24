@@ -110,7 +110,7 @@ function Rules() {
           </div>
         )}
         {rules.map((r) => (
-          <div key={r.id} className="rounded-lg border bg-card p-5">
+          <div key={r.id} className="rounded-[28px] border bg-card p-5">
             <div className="flex items-center gap-3">
               <Switch
                 checked={r.enabled}
@@ -145,7 +145,7 @@ function Rules() {
             </div>
             {r.instructions && (
               <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
-                <Sparkles className="size-4 shrink-0 text-accent" />
+                <Sparkles className="size-4 shrink-0 text-lilac-foreground" />
                 {r.instructions}
               </p>
             )}
@@ -198,7 +198,7 @@ function Rules() {
                 id="rule-child"
                 name="child"
                 defaultValue={editing?.child_id ?? ""}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="h-11 w-full rounded-full border border-input bg-card px-4 text-base md:text-sm"
               >
                 <option value="">Whole family</option>
                 {children.map((c) => (

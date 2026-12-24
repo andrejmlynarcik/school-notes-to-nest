@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { childrenQuery, itemsQuery, schoolItemsQuery, type SchoolItem } from "@/lib/data";
 import { PageHeader } from "@/components/ItemCard";
 import { ChildBadge } from "@/components/ChildBadge";
+import { KindIcon } from "@/components/KindIcon";
 import { ScopeBadge } from "@/components/ScopeBadge";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
@@ -47,12 +48,6 @@ export const Route = createFileRoute("/_authenticated/school")({
   component: School,
 });
 
-const stripe: Record<string, string> = {
-  event: "border-l-event",
-  post: "border-l-post",
-  task: "border-l-task",
-};
-
 function when(item: SchoolItem) {
   if (item.starts_at) return formatEventTime(item);
   if (item.due_date) return `Due ${format(new Date(item.due_date), "EEE d MMM")}`;
@@ -82,11 +77,12 @@ function School() {
         return (
           <div
             key={item.id}
-            className={`rounded-lg border-l-4 bg-card p-4 shadow-paper ${stripe[item.kind] ?? ""}`}
+            className="flex items-start gap-3 rounded-[28px] border border-border bg-card p-3"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <KindIcon kind={item.kind} />
+            <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3 py-0.5 pr-1">
+              <div className="min-w-0 flex-[1_1_16rem]">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
                   {when(item)}
                   <ScopeBadge item={item} children={children} />
                 </p>
@@ -99,7 +95,7 @@ function School() {
               </div>
               {mine ? (
                 <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Check className="size-4 text-task" /> In your calendar
+                  <Check className="size-4 text-event-foreground" /> In your calendar
                   <ChildBadge child={children.find((c) => c.id === mine.child_id)} />
                 </span>
               ) : (

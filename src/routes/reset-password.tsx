@@ -31,9 +31,9 @@ function Reset() {
     return () => data.subscription.unsubscribe();
   }, []);
   return (
-    <div className="auth-screen flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-lg border bg-card p-8">
-        <h1 className="text-2xl">Reset your password</h1>
+    <div className="flex bg-muted min-h-screen items-center justify-center p-4">
+      <div className="w-full max-w-sm rounded-[36px] bg-card p-8">
+        <h1 className="text-2xl font-bold">Reset your password</h1>
         {done ? (
           <>
             <p className="mt-4">Your password has been updated.</p>

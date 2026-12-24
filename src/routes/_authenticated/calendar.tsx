@@ -109,7 +109,7 @@ function CalendarPage() {
         </TabsContent>
         <TabsContent value="month">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="rounded-2xl bg-card p-4 shadow-paper">
+            <div className="rounded-[28px] border bg-card p-3 sm:p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-xl font-semibold">{format(month, "MMMM yyyy")}</h2>
                 <div className="flex gap-1">
@@ -145,17 +145,20 @@ function CalendarPage() {
                     <button
                       key={day.toISOString()}
                       onClick={() => setSelected(day)}
-                      className={`min-h-20 rounded-lg p-1.5 text-left align-top text-xs transition-colors ${isSameDay(day, selected) ? "bg-primary text-primary-foreground" : "hover:bg-muted"} ${isSameMonth(day, month) ? "" : "opacity-40"}`}
+                      className={`min-h-16 cursor-pointer rounded-2xl p-1.5 sm:min-h-20 text-center align-top sm:text-left text-xs transition-colors ${isSameDay(day, selected) ? "bg-primary text-primary-foreground" : "hover:bg-muted"} ${isSameMonth(day, month) ? "" : "opacity-40"}`}
                     >
                       <span
-                        className={`font-semibold ${isToday(day) && !isSameDay(day, selected) ? "text-accent" : ""}`}
+                        className={`font-semibold ${isToday(day) && !isSameDay(day, selected) ? "rounded-full bg-lilac px-1.5 py-0.5 text-lilac-foreground" : ""}`}
                       >
                         {format(day, "d")}
                       </span>
                       <div className="mt-1 space-y-0.5">
                         {list.slice(0, 2).map(({ i, form }) => {
                           return (
-                            <div key={i.id} className="flex items-center gap-1 truncate">
+                            <div
+                              key={i.id}
+                              className="flex items-center justify-center gap-1 truncate sm:justify-start"
+                            >
                               <span
                                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${formColor(form)}`}
                                 title={form}
