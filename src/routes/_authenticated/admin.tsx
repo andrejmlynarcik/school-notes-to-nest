@@ -31,7 +31,7 @@ const KINDS = [
 
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-lg bg-card p-4 shadow-paper">
+    <div className="rounded-3xl border bg-card p-4">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
     </div>
@@ -80,7 +80,7 @@ function Admin() {
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Parents</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Signed up" value={stats.parents} />
           <Stat label="With a child registered" value={stats.parents_with_children} />
           <Stat label="Children" value={stats.children} />
@@ -90,7 +90,7 @@ function Admin() {
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Imported</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Private items" value={sum(stats.imported)} />
           {KINDS.map(([k, label]) => (
             <Stat key={k} label={`${label} (private)`} value={stats.imported[k] ?? 0} />
@@ -113,7 +113,7 @@ function Admin() {
           <Stat label="Tokens" value={tokens.toLocaleString("en-GB")} />
         </div>
         {ai.length > 0 && (
-          <div className="overflow-x-auto rounded-lg bg-card shadow-paper">
+          <div className="overflow-x-auto rounded-3xl border bg-card">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
@@ -149,7 +149,7 @@ function Admin() {
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Parents</h2>
-        <div className="overflow-x-auto rounded-lg bg-card shadow-paper">
+        <div className="overflow-x-auto rounded-3xl border bg-card">
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
@@ -218,7 +218,7 @@ function DangerZone() {
     onError: (e) => toast.error(e.message),
   });
   return (
-    <section className="rounded-lg border border-destructive/40 p-5">
+    <section className="rounded-[28px] border border-destructive/40 bg-card p-5">
       <h2 className="text-lg font-semibold text-destructive">Delete all data</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Deletes every parent's children, rules, events, tasks, notices, shared school items and the

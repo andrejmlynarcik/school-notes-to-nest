@@ -1,10 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
+import { useState } from "react";
+import { format } from "date-fns";
+import {
+  childrenQuery,
+  itemsQuery,
+  mergeVisibleItems,
+  schoolItemsQuery,
+  type Child,
+  type VisibleItem,
+} from "@/lib/data";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
 import { isCurrent } from "@/lib/upcoming";
-import { ItemCard, PageHeader } from "@/components/ItemCard";
+import { ItemCard } from "@/components/ItemCard";
+import { CalendarArt } from "@/components/Illustrations";
+import { ScopeBadge } from "@/components/ScopeBadge";
+import { WeekStrip, itemsOnDay } from "@/components/WeekStrip";
+import { Button } from "@/components/ui/button";
+import { formatEventTime } from "@/lib/when";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -27,6 +41,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
+  const { user } = Route.useRouteContext();
+  const [day, setDay] = useState<Date | null>(null);
   const { data: ownItems } = useSuspenseQuery(itemsQuery);
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
@@ -38,10 +54,13 @@ function Dashboard() {
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const filter = useChildFilter(children, current);
   const items = filter.visible;
-  const events = items
+  // The soonest event gets the big card; the list carries on from there.
+  const [next, ...later] = items
     .filter((i) => i.kind === "event")
     .sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""))
-    .slice(0, 5);
+    .slice(0, 6);
+  const onDay = day ? itemsOnDay(items, day) : [];
+  const name = firstName(user.user_metadata);
   const tasks = items
     .filter((i) => i.kind === "task")
     .sort((a, b) => (a.due_date ?? "9").localeCompare(b.due_date ?? "9"))
@@ -49,27 +68,33 @@ function Dashboard() {
   const posts = items.filter((i) => i.kind === "post").slice(0, 4);
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="This week" subtitle="Everything the school sent, sorted." />
-      <ChildFilter filter={filter} />
-      <section className="week-banner mb-8 relative overflow-hidden py-8 pl-6 pr-24 sm:px-8 sm:py-10">
-        <img
-          src="/images/school-week.png"
-          alt="An illustrated school, backpack and open notebook"
-          className="week-illustration absolute inset-0 h-full w-full object-cover object-right"
-          fetchPriority="high"
-        />
-        <div className="week-banner-copy relative max-w-xs">
-          <p className="mb-2 text-xs font-semibold uppercase text-primary">Your family, in sync</p>
-          <h2 className="text-2xl font-semibold text-primary sm:text-3xl">
-            A little less inbox.
-            <br />A little more together.
-          </h2>
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden md:hidden"
+        aria-hidden
+      >
+        <div className="absolute -top-24 -right-20 size-72 rounded-full bg-peach" />
+      </div>
+      <header className="mb-6 flex items-center gap-3">
+        {name && (
+          <span
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lilac-foreground text-lg font-bold text-primary-foreground"
+            aria-hidden
+          >
+            {name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-bold md:text-3xl">
+            {name ? `Hi, ${name}!` : "Hello!"}
+          </h1>
+          <p className="text-sm text-muted-foreground">{format(new Date(), "EEEE d MMMM")}</p>
         </div>
-      </section>
+      </header>
+      <ChildFilter filter={filter} />
       {children.length === 0 && (
-        <div className="mb-8 border-l-4 border-l-post bg-post/20 p-5">
+        <div className="mb-8 rounded-[28px] bg-post p-5">
           <p className="font-semibold">Start by adding your children</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-foreground/80">
             Then{" "}
             <Link to="/inbox" className="underline">
               connect email
@@ -80,14 +105,36 @@ function Dashboard() {
             </Link>{" "}
             for each school's emails.
           </p>
-          <Link to="/children" className="mt-3 inline-block text-sm font-semibold text-accent">
+          <Link to="/children" className="mt-3 inline-block text-sm font-semibold underline">
             Add a child →
           </Link>
         </div>
       )}
+      <div className="mb-10 grid items-start gap-8 lg:grid-cols-2">
+        <NextUp item={next} children={children} />
+        <div className="min-w-0">
+          <WeekStrip items={items} selected={day} onSelect={setDay} />
+          {day && (
+            <div className="mt-5" aria-live="polite">
+              <h3 className="mb-3 font-semibold">{format(day, "EEEE d MMMM")}</h3>
+              <div className="space-y-3">
+                {onDay.length ? (
+                  onDay.map((i) => <ItemCard key={i.id} item={i} children={children} />)
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nothing on this day.</p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
       <div className="grid gap-8 lg:grid-cols-3">
-        <Section title="Coming up" empty="No upcoming events." to="/calendar">
-          {events.map((i) => (
+        <Section
+          title="Coming up"
+          empty={next ? "Nothing else coming up." : "No upcoming events."}
+          to="/calendar"
+        >
+          {later.map((i) => (
             <ItemCard key={i.id} item={i} children={children} />
           ))}
         </Section>
@@ -106,6 +153,33 @@ function Dashboard() {
   );
 }
 
+/** The parent's first name, when they signed in with Google. */
+function firstName(metadata: Record<string, unknown> | undefined): string {
+  const full = metadata?.["full_name"] ?? metadata?.["name"];
+  return typeof full === "string" ? (full.trim().split(/\s+/)[0] ?? "") : "";
+}
+
+function NextUp({ item, children }: { item: VisibleItem | undefined; children: Child[] }) {
+  return (
+    <section className="relative flex min-h-56 flex-col items-start overflow-hidden rounded-[28px] bg-event p-5 sm:p-6">
+      <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-event-foreground">
+        Next up
+        {item && <ScopeBadge item={item} children={children} />}
+      </div>
+      <h2 className="mt-1 line-clamp-3 text-2xl sm:max-w-[65%] leading-tight font-bold">
+        {item ? item.title : "Nothing in the diary"}
+      </h2>
+      <p className="mt-2 mb-5 max-w-[55%] text-sm text-event-foreground">
+        {item ? formatEventTime(item) : "New school events will show up here."}
+      </p>
+      <Button asChild className="mt-auto">
+        <Link to="/calendar">Open calendar</Link>
+      </Button>
+      <CalendarArt className="absolute right-3 bottom-3 h-28 max-[359px]:h-24 sm:right-6 sm:h-36" />
+    </section>
+  );
+}
+
 function Section({
   title,
   empty,
@@ -120,8 +194,8 @@ function Section({
   return (
     <section>
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold">{title}</h2>
-        <Link to={to} className="text-sm text-accent">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <Link to={to} className="text-sm font-medium underline underline-offset-4">
           See all
         </Link>
       </div>

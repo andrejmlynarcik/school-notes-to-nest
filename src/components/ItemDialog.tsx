@@ -99,7 +99,7 @@ export function ItemDialog({ kind, defaultDate }: { kind: ItemKind; defaultDate?
             <select
               id="child"
               name="child"
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full rounded-full border border-input bg-card px-4 text-base md:text-sm"
             >
               <option value="">Whole family</option>
               {children.map((c) => (

@@ -4,17 +4,12 @@ import { Mail, School, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Child, Item, VisibleItem } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
+import { KindIcon } from "@/components/KindIcon";
 import { ScopeBadge } from "@/components/ScopeBadge";
 import { formatEventTime } from "@/lib/when";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
-
-const stripe: Record<string, string> = {
-  event: "border-l-event",
-  post: "border-l-post",
-  task: "border-l-task",
-};
 
 export function useItemActions() {
   const qc = useQueryClient();
@@ -48,35 +43,39 @@ export function ItemCard({ item, children }: { item: VisibleItem; children: Chil
       : null;
   return (
     <div
-      className={`group rounded-lg border-l-4 bg-card p-4 shadow-paper ${stripe[item.kind] ?? ""} ${item.done ? "opacity-60" : ""}`}
+      className={`group rounded-[28px] border border-border bg-card p-3 ${item.done ? "opacity-60" : ""}`}
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
         {item.kind === "task" && !shared ? (
-          <Checkbox
-            className="mt-1"
-            checked={item.done}
-            onCheckedChange={() => toggle.mutate(item)}
-            aria-label={`Mark ${item.title} done`}
-          />
+          <label className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-task">
+            <Checkbox
+              className="border-task-foreground data-[state=checked]:bg-task-foreground"
+              checked={item.done}
+              onCheckedChange={() => toggle.mutate(item)}
+              aria-label={`Mark ${item.title} done`}
+            />
+          </label>
         ) : (
-          <span />
+          <KindIcon kind={item.kind} />
         )}
-        <div className="min-w-0">
-          <p className={`font-semibold ${item.done ? "line-through" : ""}`}>{item.title}</p>
+        <div className="min-w-0 py-0.5">
+          <p className={`font-semibold break-words ${item.done ? "line-through" : ""}`}>
+            {item.title}
+          </p>
           {item.details && (
             <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{item.details}</p>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
             {when && <span className="font-medium text-foreground">{when}</span>}
             <ChildBadge child={child} />
             <ScopeBadge item={item} children={children} />
             {shared && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full bg-sky px-2 py-0.5 text-xs font-medium text-sky-foreground">
                 <School className="h-3 w-3" /> School
               </span>
             )}
             {item.source_subject && (
-              <span className="inline-flex min-w-0 items-center gap-1 truncate">
+              <span className="inline-flex min-w-0 items-center gap-1 truncate text-xs">
                 <Mail className="h-3 w-3 shrink-0" />
                 {item.source_subject}
               </span>
@@ -111,12 +110,14 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-3xl font-bold text-primary md:text-4xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
+    <div className="mb-6">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl leading-tight font-bold sm:text-3xl md:text-4xl">
+          {title}
+        </h1>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
-      {action}
+      {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
     </div>
   );
 }

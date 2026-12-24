@@ -71,21 +71,21 @@ function Inbox() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Your school inbox" subtitle="A quieter inbox. A clearer week." />
-      <div className="mb-8 flex items-start gap-3 border-b pb-6">
-        <ShieldCheck className="mt-1 size-5 shrink-0 text-task" />
+      <div className="mb-6 flex items-start gap-3">
+        <ShieldCheck className="mt-1 size-5 shrink-0 text-event-foreground" />
         <p className="text-sm text-muted-foreground">
           SchoolHub never signs in to your mailbox. It only sees the emails you choose to forward to
           your private address below.
         </p>
       </div>
-      <div className="space-y-5 rounded-lg border bg-card p-5">
+      <div className="space-y-5 rounded-[28px] bg-lilac p-5 sm:p-6">
         <div className="flex items-center gap-4">
-          <span className="flex size-12 items-center justify-center rounded-lg bg-event/10 text-event">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-card text-lilac-foreground">
             <Forward />
           </span>
           <div>
             <h2 className="text-lg font-semibold">Your forwarding address</h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-foreground/80">
               Emails sent here are organised into your calendar, board and tasks within a minute.
             </p>
           </div>
@@ -94,7 +94,9 @@ function Inbox() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : address ? (
           <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-md border bg-muted px-3 py-2 text-sm">{address}</code>
+            <code className="max-w-full rounded-2xl bg-card px-4 py-2.5 text-sm break-all">
+              {address}
+            </code>
             <Button variant="outline" size="sm" onClick={copy}>
               <Copy />
               Copy
@@ -106,7 +108,7 @@ function Inbox() {
           </p>
         )}
         {address && (
-          <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground/80">
             <li>
               In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and
               paste the address above.
@@ -131,16 +133,16 @@ function Inbox() {
             </li>
           </ol>
         )}
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <p className="flex items-center gap-2 text-xs text-foreground/80">
           <Mail className="size-4" />
           Outlook and other mail services can forward to the same address.
         </p>
       </div>
-      <section className="mt-10 border-t pt-8">
+      <section className="mt-10">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <Sparkles className="size-5 text-accent" />
+              <Sparkles className="size-5 text-lilac-foreground" />
               Email from another service
             </h2>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
@@ -157,7 +159,7 @@ function Inbox() {
         </div>
         {showImport && (
           <form
-            className="mt-6 space-y-4"
+            className="mt-6 space-y-4 rounded-[28px] border bg-card p-5"
             onSubmit={(e) => {
               e.preventDefault();
               importMutation.mutate(new FormData(e.currentTarget));
@@ -217,7 +219,7 @@ function ClearImportedData() {
     onError: (e) => toast.error(e.message),
   });
   return (
-    <section className="mt-10 rounded-lg border border-border p-5">
+    <section className="mt-10 rounded-[28px] border border-border bg-card p-5">
       <h2 className="text-lg font-semibold">Start again</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Removes everything SchoolHub made from your emails, and the school items you added to your

@@ -10,12 +10,12 @@ export type ItemKind = "event" | "post" | "task";
 
 export const CHILD_COLORS = ["sky", "rose", "amber", "emerald", "violet", "orange"] as const;
 export const childColorClass: Record<string, string> = {
-  sky: "bg-event",
-  rose: "bg-destructive",
-  amber: "bg-post",
-  emerald: "bg-task",
-  violet: "bg-primary",
-  orange: "bg-accent",
+  sky: "bg-sky-400",
+  rose: "bg-rose-400",
+  amber: "bg-amber-300",
+  emerald: "bg-emerald-400",
+  violet: "bg-violet-400",
+  orange: "bg-orange-400",
 };
 
 export const childrenQuery = queryOptions({

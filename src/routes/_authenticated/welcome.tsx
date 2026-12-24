@@ -34,7 +34,7 @@ function Welcome() {
 
   return (
     <div className="mx-auto max-w-lg py-6">
-      <h1 className="font-display text-3xl font-bold">Welcome to SchoolHub</h1>
+      <h1 className="text-3xl font-bold">Welcome to SchoolHub</h1>
       <p className="mt-2 text-muted-foreground">
         Tell us about your children first. Their year group and class decide which school events and
         letters you see.
@@ -42,7 +42,10 @@ function Welcome() {
       {children.some(childIsComplete) && (
         <ul className="mt-6 space-y-2">
           {children.filter(childIsComplete).map((c) => (
-            <li key={c.id} className="flex items-center gap-2 rounded-lg bg-card p-3 shadow-paper">
+            <li
+              key={c.id}
+              className="flex items-center gap-2 rounded-full border bg-card px-5 py-3"
+            >
               <span className={`size-2.5 rounded-full ${formColor(c.class_name ?? "")}`} />
               <span className="font-medium">{c.name}</span>
               <span className="text-sm text-muted-foreground">
@@ -98,7 +101,7 @@ function ChildForm({ child, onSaved }: { child: Child | null; onSaved: () => voi
   });
   return (
     <form
-      className="mt-8 space-y-4 rounded-2xl bg-card p-6 shadow-paper"
+      className="mt-8 space-y-4 rounded-[28px] border bg-card p-6"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();

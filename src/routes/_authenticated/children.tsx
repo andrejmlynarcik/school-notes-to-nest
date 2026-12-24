@@ -116,10 +116,10 @@ function Children() {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {children.map((c) => (
-            <div key={c.id} className="rounded-lg border border-border bg-card p-6">
+            <div key={c.id} className="rounded-[28px] border border-border bg-card p-5">
               <div className="flex items-start justify-between">
                 <span
-                  className={`flex size-14 items-center justify-center rounded-full text-xl font-semibold text-primary-foreground ${childColorClass[c.color] ?? "bg-primary"}`}
+                  className={`flex size-14 items-center justify-center rounded-full text-xl font-bold text-foreground ${childColorClass[c.color] ?? "bg-lilac"}`}
                 >
                   {c.name.slice(0, 1)}
                 </span>
@@ -232,7 +232,7 @@ function Children() {
               />
             </div>
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">Color</legend>
+              <legend className="mb-2 text-sm font-medium">Colour</legend>
               <div className="flex gap-3">
                 {CHILD_COLORS.map((v) => (
                   <Button

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { SchoolScene } from "@/components/Illustrations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,12 +89,13 @@ function AuthPage() {
   }
 
   return (
-    <div className="auth-screen flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-lg border bg-card p-8 shadow-paper">
-        <Link to="/" className="font-display text-2xl font-bold text-primary">
+    <div className="flex min-h-dvh flex-col bg-muted md:items-center md:justify-center md:py-10">
+      <SchoolScene className="mx-auto h-64 w-full max-w-md shrink-0 md:h-72" />
+      <div className="relative flex-1 rounded-t-[36px] bg-card px-6 py-8 md:w-full md:max-w-md md:flex-none md:rounded-[36px] md:px-10">
+        <Link to="/" className="block text-center text-lg font-bold tracking-tight">
           SchoolHub
         </Link>
-        <h1 className="mt-6 text-2xl font-semibold">
+        <h1 className="mt-3 text-center text-3xl leading-tight font-bold">
           {mode === "in"
             ? "Welcome to SchoolHub"
             : mode === "up"
