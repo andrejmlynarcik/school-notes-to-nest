@@ -4,6 +4,7 @@ import { useState } from "react";
 import { format } from "date-fns";
 import {
   childrenQuery,
+  hiddenSchoolItemsQuery,
   itemsQuery,
   mergeVisibleItems,
   schoolItemsQuery,
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       context.queryClient.ensureQueryData(itemsQuery),
       context.queryClient.ensureQueryData(childrenQuery),
       context.queryClient.ensureQueryData(schoolItemsQuery),
+      context.queryClient.ensureQueryData(hiddenSchoolItemsQuery),
     ]),
   component: Dashboard,
 });
@@ -46,9 +48,10 @@ function Dashboard() {
   const [day, setDay] = useState<Date | null>(null);
   const { data: ownItems } = useSuspenseQuery(itemsQuery);
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
+  const { data: hiddenIds } = useSuspenseQuery(hiddenSchoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   // Shared school items show alongside the parent's own; tasks stay their own (they tick them off).
-  const current = mergeVisibleItems(ownItems, schoolItems)
+  const current = mergeVisibleItems(ownItems, schoolItems, hiddenIds)
     .filter((i) =>
       i.kind === "event" ? isCurrent(i) : i.kind === "task" ? !i.shared && !i.done : true,
     )

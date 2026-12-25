@@ -2,13 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
-import {
-  ALL_CLASSES,
-  MY_CHILDREN,
-  isWholeSchool,
-  matchesChoice,
-  resolveChoice,
-} from "@/lib/child-filter";
+import { ALL_CLASSES, MY_CHILDREN, matchesChoice, resolveChoice } from "@/lib/child-filter";
 import type { Child } from "@/lib/data";
 
 const child = (id: string, name: string, cls: string) =>
@@ -94,26 +88,19 @@ describe("ChildFilter", () => {
     const options = (children: Child[]) => {
       render(<Page children={children} rows={items.slice(0, 3)} />);
       const names = screen.getAllByRole("button").map((b) => b.textContent);
-      expect(screen.getByRole("switch", { name: "Whole school" })).toBeTruthy();
       cleanup();
       return names;
     };
     expect(options([emma])).toEqual(["All my children", "Emma4R"]);
     expect(options(both)).toEqual(["All my children", "Emma4R", "Jack6H"]);
   });
-  it.each([[[emma]], [both]])("hides whole-school items when switched off", (children) => {
-    render(<Page children={children} rows={items.slice(0, 3)} />);
+  it("always shows whole-school items for a chosen child, even if the old switch was off", () => {
+    window.localStorage.setItem("schoolhub.whole-school", "off");
+    render(<Page children={both} rows={items} />);
+    fireEvent.click(screen.getByRole("button", { name: /Emma/ }));
     expect(screen.getByText("Whole school fair")).toBeTruthy();
-    fireEvent.click(screen.getByRole("switch", { name: "Whole school" }));
-    expect(screen.queryByText("Whole school fair")).toBeNull();
-    expect(screen.getByText("Year 4 trip")).toBeTruthy();
-    expect(screen.getByText("4R assembly")).toBeTruthy();
-  });
-  it("doesn't count a parent's own entry as whole-school", () => {
-    expect(isWholeSchool({ user_id: "u" }, both)).toBe(false);
-    expect(isWholeSchool({ user_id: "u", source_from: "info@school" }, both)).toBe(true);
-    expect(isWholeSchool({ user_id: "u", school_item_id: "s" }, both)).toBe(true);
-    expect(isWholeSchool({}, both)).toBe(true);
+    expect(screen.queryByText("Year 6 SATs")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
   it("shows for a new account with no events yet", () => {
     render(<Page children={[emma]} rows={[]} />);

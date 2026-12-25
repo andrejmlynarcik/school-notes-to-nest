@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { childrenQuery, itemsQuery, mergeVisibleItems, schoolItemsQuery } from "@/lib/data";
+import {
+  childrenQuery,
+  hiddenSchoolItemsQuery,
+  itemsQuery,
+  mergeVisibleItems,
+  schoolItemsQuery,
+} from "@/lib/data";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
@@ -22,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/board")({
       context.queryClient.ensureQueryData(itemsQuery),
       context.queryClient.ensureQueryData(childrenQuery),
       context.queryClient.ensureQueryData(schoolItemsQuery),
+      context.queryClient.ensureQueryData(hiddenSchoolItemsQuery),
     ]),
   component: Board,
 });
@@ -29,9 +36,10 @@ export const Route = createFileRoute("/_authenticated/board")({
 function Board() {
   const { data: ownItems } = useSuspenseQuery(itemsQuery);
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
+  const { data: hiddenIds } = useSuspenseQuery(hiddenSchoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   // Shared school notices show alongside the parent's own.
-  const allPosts = mergeVisibleItems(ownItems, schoolItems)
+  const allPosts = mergeVisibleItems(ownItems, schoolItems, hiddenIds)
     .filter((i) => i.kind === "post")
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const filter = useChildFilter(children, allPosts);

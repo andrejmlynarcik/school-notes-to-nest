@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { childrenQuery, itemsQuery } from "@/lib/data";
+import {
+  childrenQuery,
+  hiddenBy,
+  hiddenSchoolItemsQuery,
+  itemsQuery,
+  schoolItemsQuery,
+} from "@/lib/data";
 import { ChildFilter } from "@/components/ChildFilter";
 import { useChildFilter } from "@/hooks/use-child-filter";
 import { ItemCard, PageHeader } from "@/components/ItemCard";
@@ -21,15 +27,19 @@ export const Route = createFileRoute("/_authenticated/tasks")({
     Promise.all([
       context.queryClient.ensureQueryData(itemsQuery),
       context.queryClient.ensureQueryData(childrenQuery),
+      context.queryClient.ensureQueryData(schoolItemsQuery),
+      context.queryClient.ensureQueryData(hiddenSchoolItemsQuery),
     ]),
   component: Tasks,
 });
 
 function Tasks() {
   const { data: items } = useSuspenseQuery(itemsQuery);
+  const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
+  const { data: hiddenIds } = useSuspenseQuery(hiddenSchoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   const allTasks = items
-    .filter((i) => i.kind === "task")
+    .filter((i) => i.kind === "task" && hiddenBy(i, schoolItems, hiddenIds).length === 0)
     .sort(
       (a, b) =>
         Number(a.done) - Number(b.done) || (a.due_date ?? "9").localeCompare(b.due_date ?? "9"),

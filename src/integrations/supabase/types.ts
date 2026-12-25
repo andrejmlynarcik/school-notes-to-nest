@@ -281,6 +281,33 @@ export type Database = {
         }
         Relationships: []
       }
+      hidden_school_items: {
+        Row: {
+          created_at: string
+          school_item_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          school_item_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          school_item_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hidden_school_items_school_item_id_fkey"
+            columns: ["school_item_id"]
+            isOneToOne: false
+            referencedRelation: "school_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       processed_emails: {
         Row: {
           message_id: string

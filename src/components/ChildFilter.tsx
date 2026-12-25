@@ -1,12 +1,11 @@
 import { ALL_CLASSES, MY_CHILDREN } from "@/lib/child-filter";
 import { formColor, itemForm } from "@/lib/forms";
-import { Switch } from "@/components/ui/switch";
 import type { Child } from "@/lib/data";
 import type { ChildFilterState } from "@/hooks/use-child-filter";
 
 /**
- * Picks whose items to show: all the parent's children or one of them, with or without
- * whole-school items. The same on every account, however many children it has. "All classes" is
+ * Picks whose items to show: all the parent's children or one of them. Whole-school items
+ * show for every child. The same on every account, however many children it has. "All classes" is
  * added only when there are items for classes none of the children are in.
  */
 export function ChildFilter({ filter }: { filter: ChildFilterState }) {
@@ -31,10 +30,6 @@ export function ChildFilter({ filter }: { filter: ChildFilterState }) {
           All classes
         </Chip>
       )}
-      <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 px-2 text-sm font-medium">
-        <Switch checked={filter.withWholeSchool} onCheckedChange={filter.setWithWholeSchool} />
-        Whole school
-      </label>
     </div>
   );
 }
