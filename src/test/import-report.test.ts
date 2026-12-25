@@ -21,6 +21,7 @@ const item = (over: Partial<AiAction>): AiAction => ({
   child_name: null,
   form: null,
   class_form: null,
+  location: null,
   audience: "school",
   ...over,
 });

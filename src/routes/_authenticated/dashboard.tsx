@@ -15,6 +15,7 @@ import { useChildFilter } from "@/hooks/use-child-filter";
 import { isCurrent } from "@/lib/upcoming";
 import { ItemCard } from "@/components/ItemCard";
 import { CalendarArt } from "@/components/Illustrations";
+import { EventLocation } from "@/components/EventLocation";
 import { ScopeBadge } from "@/components/ScopeBadge";
 import { WeekStrip, itemsOnDay } from "@/components/WeekStrip";
 import { Button } from "@/components/ui/button";
@@ -169,9 +170,10 @@ function NextUp({ item, children }: { item: VisibleItem | undefined; children: C
       <h2 className="mt-1 line-clamp-3 text-2xl sm:max-w-[65%] leading-tight font-bold">
         {item ? item.title : "Nothing in the diary"}
       </h2>
-      <p className="mt-2 mb-5 max-w-[55%] text-sm text-event-foreground">
-        {item ? formatEventTime(item) : "New school events will show up here."}
-      </p>
+      <div className="mt-2 mb-5 max-w-[55%] text-sm text-event-foreground">
+        <p>{item ? formatEventTime(item) : "New school events will show up here."}</p>
+        <EventLocation location={item?.location} className="text-event-foreground" />
+      </div>
       <Button asChild className="mt-auto">
         <Link to="/calendar">Open calendar</Link>
       </Button>

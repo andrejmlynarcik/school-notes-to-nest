@@ -96,6 +96,27 @@ export const knownClassFormsQuery = queryOptions({
   },
 });
 
+/** A parent's own copy of a shared school item, ready to insert into `items`. */
+export function ownCopy(
+  item: SchoolItem | VisibleItem,
+  schoolItemId: string,
+  mine: { user_id: string; child_id: string | null; location: string | null },
+) {
+  return {
+    ...mine,
+    school_item_id: schoolItemId,
+    kind: item.kind,
+    title: item.title,
+    details: item.details,
+    starts_at: item.starts_at,
+    ends_at: item.ends_at,
+    due_date: item.due_date,
+    form: item.form,
+    class_form: item.class_form,
+    source_from: item.source_from,
+  };
+}
+
 /** An item on screen: the parent's own, or a shared school item (read-only, `shared: true`). */
 export type VisibleItem = Item & { shared?: boolean };
 
@@ -129,6 +150,7 @@ export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): Vis
       child_id: null,
       form: s.form,
       class_form: s.class_form,
+      location: s.location,
       dedupe_key: s.dedupe_key,
       school_item_id: s.id,
       source_subject: null,

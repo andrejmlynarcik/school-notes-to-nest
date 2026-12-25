@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { childrenQuery, type ItemKind } from "@/lib/data";
+import { cleanLocation, MAX_LOCATION } from "@/lib/location";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,6 +39,7 @@ export function ItemDialog({ kind, defaultDate }: { kind: ItemKind; defaultDate?
           kind === "event" && date ? new Date(`${date}T${time || "09:00"}`).toISOString() : null,
         due_date: kind === "task" && date ? date : null,
         child_id: childId || null,
+        location: kind === "event" ? cleanLocation(String(f.get("location") ?? "")) : null,
       });
       if (error) throw error;
     },
@@ -92,6 +94,17 @@ export function ItemDialog({ kind, defaultDate }: { kind: ItemKind; defaultDate?
                   <Input id="time" name="time" type="time" />
                 </div>
               )}
+            </div>
+          )}
+          {kind === "event" && (
+            <div className="space-y-1">
+              <Label htmlFor="location">Location (optional)</Label>
+              <Input
+                id="location"
+                name="location"
+                maxLength={MAX_LOCATION}
+                placeholder="For example, School hall"
+              />
             </div>
           )}
           <div className="space-y-1">

@@ -141,6 +141,7 @@ export type Database = {
           ends_at: string | null
           id: string
           kind: string
+          location: string | null
           source_from: string | null
           source_message_id: string | null
           school_item_id: string | null
@@ -162,6 +163,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind: string
+          location?: string | null
           school_item_id?: string | null
           source_from?: string | null
           source_message_id?: string | null
@@ -182,6 +184,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind?: string
+          location?: string | null
           school_item_id?: string | null
           source_from?: string | null
           source_message_id?: string | null
@@ -235,6 +238,7 @@ export type Database = {
           ends_at: string | null
           id: string
           kind: string
+          location: string | null
           source_from: string | null
           source_subject: string | null
           starts_at: string | null
@@ -252,6 +256,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind: string
+          location?: string | null
           source_from?: string | null
           source_subject?: string | null
           starts_at?: string | null
@@ -268,6 +273,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind?: string
+          location?: string | null
           source_from?: string | null
           source_subject?: string | null
           starts_at?: string | null

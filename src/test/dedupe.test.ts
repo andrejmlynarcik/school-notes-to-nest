@@ -13,6 +13,7 @@ const ev = (title: string, starts_at: string, extra: Partial<AiAction> = {}): Ai
   child_name: null,
   form: null,
   class_form: null,
+  location: null,
   audience: "family",
   ...extra,
 });
@@ -49,6 +50,7 @@ describe("consistent parsing", () => {
     expect(scopeFromText("Stations of the Cross – Year 4/5")).toEqual({
       form: null,
       class_form: null,
+      location: null,
     });
     expect(scopeFromText("Whole School Mass")).toEqual({ form: null, class_form: null });
   });

@@ -4,6 +4,8 @@ import { Mail, School, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Child, Item, VisibleItem } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
+import { EventLocation } from "@/components/EventLocation";
+import { LocationDialog } from "@/components/LocationDialog";
 import { KindIcon } from "@/components/KindIcon";
 import { ScopeBadge } from "@/components/ScopeBadge";
 import { formatEventTime } from "@/lib/when";
@@ -62,7 +64,12 @@ export function ItemCard({ item, children }: { item: VisibleItem; children: Chil
           <p className={`font-semibold break-words ${item.done ? "line-through" : ""}`}>
             {item.title}
           </p>
-          {item.details && (
+          {item.kind === "event" && (
+            <EventLocation location={item.location}>
+              <LocationDialog item={item} />
+            </EventLocation>
+          )}
+          {item.details && item.details !== item.location && (
             <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{item.details}</p>
           )}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
