@@ -50,7 +50,6 @@ describe("consistent parsing", () => {
     expect(scopeFromText("Stations of the Cross – Year 4/5")).toEqual({
       form: null,
       class_form: null,
-      location: null,
     });
     expect(scopeFromText("Whole School Mass")).toEqual({ form: null, class_form: null });
   });
