@@ -5,8 +5,11 @@ import { format } from "date-fns";
 import { CalendarPlus, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { childrenQuery, itemsQuery, schoolItemsQuery, type SchoolItem } from "@/lib/data";
+import { childrenQuery, itemsQuery, ownCopy, schoolItemsQuery, type SchoolItem } from "@/lib/data";
 import { PageHeader } from "@/components/ItemCard";
+import { cleanLocation, MAX_LOCATION } from "@/lib/location";
+import { EventLocation } from "@/components/EventLocation";
+import { Input } from "@/components/ui/input";
 import { ChildBadge } from "@/components/ChildBadge";
 import { KindIcon } from "@/components/KindIcon";
 import { ScopeBadge } from "@/components/ScopeBadge";
@@ -87,7 +90,8 @@ function School() {
                   <ScopeBadge item={item} children={children} />
                 </p>
                 <h3 className="mt-1 font-semibold">{item.title}</h3>
-                {item.details && (
+                <EventLocation location={mine ? mine.location : item.location} />
+                {item.details && item.details !== item.location && (
                   <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
                     {item.details}
                   </p>
@@ -151,24 +155,18 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
     const matches = form ? children.filter((c) => normalizeForm(c.class_name) === form) : [];
     return matches.length === 1 ? matches[0]!.id : ALL;
   });
+  const [location, setLocation] = useState(item.location ?? "");
   const claim = useMutation({
     mutationFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Please sign in again.");
-      const { error } = await supabase.from("items").insert({
-        user_id: auth.user.id,
-        school_item_id: item.id,
-        kind: item.kind,
-        title: item.title,
-        details: item.details,
-        starts_at: item.starts_at,
-        ends_at: item.ends_at,
-        due_date: item.due_date,
-        child_id: childId === ALL ? null : childId,
-        form: item.form ?? null,
-        class_form: item.class_form ?? null,
-        source_from: item.source_from,
-      });
+      const { error } = await supabase.from("items").insert(
+        ownCopy(item, item.id, {
+          user_id: auth.user.id,
+          child_id: childId === ALL ? null : childId,
+          location: item.kind === "event" ? cleanLocation(location) : null,
+        }),
+      );
       // Already added from another tab: treat as done.
       if (error && error.code !== "23505") throw error;
     },
@@ -207,8 +205,19 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
             </SelectContent>
           </Select>
         </div>
+        {item.kind === "event" && (
+          <div className="space-y-2">
+            <Label htmlFor="claim-location">Location (optional)</Label>
+            <Input
+              id="claim-location"
+              value={location}
+              maxLength={MAX_LOCATION}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+          </div>
+        )}
         <p className="text-sm text-muted-foreground">
-          This makes your own copy. Other parents won't see which child you chose.
+          This makes your own copy. Other parents won't see what you choose here.
         </p>
         <Button onClick={() => claim.mutate()} disabled={claim.isPending}>
           {claim.isPending ? "Adding…" : "Add"}

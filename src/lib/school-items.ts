@@ -1,6 +1,7 @@
 // Which items from a forwarded email become school-wide (seen by every signed-in parent).
 import type { AiAction } from "@/lib/email-import";
 import { dedupeKey, scopesOverlap } from "@/lib/dedupe";
+import { groundedLocation, locationFromText } from "@/lib/location";
 import { normalizeForm } from "@/lib/forms";
 
 /** Senders allowed to publish school-wide items. SCHOOL_SENDER_DOMAINS overrides the default. */
@@ -99,6 +100,7 @@ export const nameIn = (name: string, text: string) =>
  * - the title drops that year/class and any bracketed date, since badges show them;
  * - a child is kept only when the email names that child and the item's class/year is theirs;
  *   an item naming no pupil becomes a school item for its year/class;
+ * - an event's location is kept only when the email contains it, else read from its own text;
  * - repeats inside one answer are dropped.
  */
 export function tidyActions(
@@ -131,6 +133,10 @@ export function tidyActions(
       title: tidyTitle(a.title),
       form: normalizeForm(scope.form),
       class_form: scope.class_form,
+      location:
+        a.kind === "event"
+          ? (groundedLocation(a.location, emailText) ?? locationFromText(a.title, a.details))
+          : null,
       child_name: childFits ? a.child_name : null,
       // Naming no pupil but a year or class makes it a school item for that year or class.
       audience: childFits ? a.audience : scope.form || scope.class_form ? "school" : a.audience,

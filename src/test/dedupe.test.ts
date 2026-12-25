@@ -13,6 +13,7 @@ const ev = (title: string, starts_at: string, extra: Partial<AiAction> = {}): Ai
   child_name: null,
   form: null,
   class_form: null,
+  location: null,
   audience: "family",
   ...extra,
 });

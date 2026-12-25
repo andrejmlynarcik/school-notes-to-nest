@@ -171,6 +171,8 @@ function toActions(row: Row, childNames: string[]): AiAction[] {
     child_name: child,
     form: normalizeForm(scope.form),
     class_form: scope.class_form,
+    // tidyActions reads it from the details, once every mention of the event is joined.
+    location: null,
     audience: child ? ("family" as const) : ("school" as const),
   };
   if (row.range)
@@ -211,6 +213,7 @@ function join(a: AiAction, b: AiAction): AiAction {
     ends_at: timed.ends_at ?? a.ends_at ?? b.ends_at,
     form: a.form ?? b.form,
     class_form: a.class_form ?? b.class_form,
+    location: a.location ?? b.location,
     details: [a.details, extra].filter(Boolean).join("\n"),
   };
 }
