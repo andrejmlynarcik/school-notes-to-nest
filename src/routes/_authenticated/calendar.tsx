@@ -16,6 +16,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   childrenQuery,
+  hiddenSchoolItemsQuery,
   itemsQuery,
   mergeVisibleItems,
   schoolItemsQuery,
@@ -49,6 +50,7 @@ export const Route = createFileRoute("/_authenticated/calendar")({
       context.queryClient.ensureQueryData(itemsQuery),
       context.queryClient.ensureQueryData(childrenQuery),
       context.queryClient.ensureQueryData(schoolItemsQuery),
+      context.queryClient.ensureQueryData(hiddenSchoolItemsQuery),
     ]),
   component: CalendarPage,
 });
@@ -56,10 +58,13 @@ export const Route = createFileRoute("/_authenticated/calendar")({
 function CalendarPage() {
   const { data: ownItems } = useSuspenseQuery(itemsQuery);
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
+  const { data: hiddenIds } = useSuspenseQuery(hiddenSchoolItemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   const filter = useChildFilter(
     children,
-    mergeVisibleItems(ownItems, schoolItems).filter((i) => i.kind !== "post" && itemDate(i)),
+    mergeVisibleItems(ownItems, schoolItems, hiddenIds).filter(
+      (i) => i.kind !== "post" && itemDate(i),
+    ),
   );
   const items = filter.visible;
   const [view, setView] = useSavedChoice("schoolhub.calendar-view", "next");

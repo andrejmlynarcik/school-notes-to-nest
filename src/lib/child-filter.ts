@@ -1,5 +1,5 @@
 // Which items matter to a parent, worked out from their children's classes.
-import { WHOLE_SCHOOL, appliesToClass, itemForm, normalizeClassForm } from "@/lib/forms";
+import { appliesToClass, normalizeClassForm } from "@/lib/forms";
 
 type Scoped = { form?: string | null; class_form?: string | null; child_id?: string | null };
 type ChildScope = { id: string; class_name: string | null; class_form?: string | null };
@@ -22,22 +22,6 @@ export function isForChild(item: Scoped, child: ChildScope, children: ChildScope
 
 export function isForAnyChild(item: Scoped, children: ChildScope[]): boolean {
   return children.length === 0 || children.some((c) => isForChild(item, c, children));
-}
-
-/**
- * Whether an item is a school item for everyone. One the parent typed in themselves is not, even
- * with no child or class on it.
- */
-export function isWholeSchool(
-  item: Scoped & {
-    user_id?: string;
-    source_from?: string | null;
-    school_item_id?: string | null;
-  },
-  children: ChildScope[],
-): boolean {
-  const typedIn = !!item.user_id && !item.source_from && !item.school_item_id;
-  return !typedIn && itemForm(item, children) === WHOLE_SCHOOL;
 }
 
 /**

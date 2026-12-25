@@ -79,6 +79,16 @@ export const schoolItemsQuery = queryOptions({
   },
 });
 
+/** Ids of the shared school items this parent has hidden. */
+export const hiddenSchoolItemsQuery = queryOptions({
+  queryKey: ["hidden-school-items"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("hidden_school_items").select("school_item_id");
+    if (error) throw error;
+    return data.map((h) => h.school_item_id);
+  },
+});
+
 /** Class names already in use at the school, such as "4R", for the class drop-down. */
 export const knownClassFormsQuery = queryOptions({
   queryKey: ["known-class-forms"],
@@ -121,11 +131,40 @@ export function ownCopy(
 export type VisibleItem = Item & { shared?: boolean };
 
 /**
- * The parent's own items plus the shared school items they can see (whole school, or their
- * children's year groups and classes). A shared item they already added to their calendar shows
- * once, as their own copy, and the same item from several emails shows once (see dedupeKey).
+ * The hidden school items that cover an item: the item itself, the one it was copied from, or the
+ * same one from another email (see dedupeKey). Empty when the item isn't hidden. An entry the
+ * parent typed in themselves is never hidden.
  */
-export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): VisibleItem[] {
+export function hiddenBy(
+  item: Item | SchoolItem,
+  schoolItems: SchoolItem[],
+  hiddenIds: string[],
+): string[] {
+  const own = "user_id" in item;
+  if (own && !item.school_item_id && !item.source_from) return [];
+  const schoolItemId = own ? item.school_item_id : item.id;
+  const key = dedupeKey(item);
+  return schoolItems
+    .filter(
+      (s) =>
+        hiddenIds.includes(s.id) &&
+        (s.id === schoolItemId || (dedupeKey(s) === key && scopesOverlap(s, item))),
+    )
+    .map((s) => s.id);
+}
+
+/**
+ * The parent's own items plus the shared school items they can see (whole school, or their
+ * children's year groups and classes), without the ones they hid. A shared item they have a copy
+ * of shows once, as their own copy, and the same item from several emails shows once (see
+ * dedupeKey).
+ */
+export function mergeVisibleItems(
+  items: Item[],
+  schoolItems: SchoolItem[],
+  hiddenIds: string[],
+): VisibleItem[] {
+  const isShown = (i: Item | SchoolItem) => hiddenBy(i, schoolItems, hiddenIds).length === 0;
   const claimed = new Set(items.map((i) => i.school_item_id).filter(Boolean));
   const kept: { key: string; form: string | null; class_form: string | null }[] = [];
   const isRepeat = (i: Item | SchoolItem) => {
@@ -134,9 +173,9 @@ export function mergeVisibleItems(items: Item[], schoolItems: SchoolItem[]): Vis
     kept.push({ key, form: i.form, class_form: i.class_form });
     return false;
   };
-  const own = items.filter((i) => !isRepeat(i));
+  const own = items.filter((i) => isShown(i) && !isRepeat(i));
   const shared: VisibleItem[] = schoolItems
-    .filter((s) => !claimed.has(s.id) && !isRepeat(s))
+    .filter((s) => !claimed.has(s.id) && isShown(s) && !isRepeat(s))
     .map((s) => ({
       id: `school:${s.id}`,
       user_id: "",

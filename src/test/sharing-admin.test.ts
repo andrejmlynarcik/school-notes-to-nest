@@ -8,7 +8,7 @@ import {
   normalizeClassForm,
 } from "@/lib/forms";
 import { adminEmails, isAdminClaims } from "@/lib/admin";
-import { mergeVisibleItems, type Item, type SchoolItem } from "@/lib/data";
+import { hiddenBy, mergeVisibleItems, type Item, type SchoolItem } from "@/lib/data";
 import { dedupeKey } from "@/lib/dedupe";
 import { aiActionSchema, normalizeAiDateTime } from "@/lib/email-import";
 
@@ -91,9 +91,25 @@ describe("shared items on the parent's pages", () => {
     }) as SchoolItem;
   it("adds shared items read-only, and shows a claimed one only once", () => {
     const own = [{ id: "mine", school_item_id: "b" } as Item];
-    const merged = mergeVisibleItems(own, [school("a"), school("b")]);
+    const merged = mergeVisibleItems(own, [school("a"), school("b")], []);
     expect(merged.map((i) => i.id)).toEqual(["mine", "school:a"]);
     expect(merged[1]).toMatchObject({ shared: true, source_subject: null, child_id: null });
+  });
+  it("leaves out a hidden item, the parent's copy of it and repeats, but not their own entry", () => {
+    const fair = { ...school("fair"), title: "Fair" };
+    const again = { ...school("again"), title: "The Fair" };
+    const rows = [fair, again, school("mass")];
+    const copy = { ...fair, id: "copy", user_id: "u", school_item_id: "fair", location: "Hall" };
+    const imported = { ...fair, id: "imported", user_id: "u", school_item_id: null };
+    const typed = { ...imported, id: "typed", source_from: null };
+    const ids = (own: object[], hidden: string[]) =>
+      mergeVisibleItems(own as Item[], rows, hidden).map((i) => i.id);
+    expect(ids([copy], [])).toEqual(["copy", "school:mass"]);
+    expect(ids([copy], ["fair"])).toEqual(["school:mass"]);
+    expect(ids([imported], ["fair"])).toEqual(["school:mass"]);
+    expect(ids([typed], ["fair"])).toEqual(["typed", "school:mass"]);
+    expect(hiddenBy(again, rows, ["fair"])).toEqual(["fair"]);
+    expect(hiddenBy(school("mass"), rows, ["fair"])).toEqual([]);
   });
   it("shows the same event from two emails once", () => {
     const own = [
@@ -106,12 +122,11 @@ describe("shared items on the parent's pages", () => {
     ];
     const repeat = { ...school("x"), title: "class  mass" };
     const other = { ...school("y"), title: "Class Mass", starts_at: "2027-01-02T09:00:00Z" };
-    const merged = mergeVisibleItems(own, [
-      repeat,
-      school("a"),
-      { ...school("a2"), title: "A" },
-      other,
-    ]);
+    const merged = mergeVisibleItems(
+      own,
+      [repeat, school("a"), { ...school("a2"), title: "A" }, other],
+      [],
+    );
     expect(merged.map((i) => i.id)).toEqual(["mine", "school:a", "school:y"]);
     expect(
       dedupeKey({ kind: "task", title: "PE kit.", starts_at: null, due_date: "2027-01-10" }),

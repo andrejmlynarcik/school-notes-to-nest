@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Mail, School, Trash2 } from "lucide-react";
+import { EyeOff, Mail, School, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Child, Item, VisibleItem } from "@/lib/data";
 import { ChildBadge } from "@/components/ChildBadge";
 import { EventLocation } from "@/components/EventLocation";
 import { LocationDialog } from "@/components/LocationDialog";
 import { KindIcon } from "@/components/KindIcon";
+import { useHideSchoolItem } from "@/hooks/use-hide-school-item";
 import { ScopeBadge } from "@/components/ScopeBadge";
 import { formatEventTime } from "@/lib/when";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,8 @@ export function useItemActions() {
 export function ItemCard({ item, children }: { item: VisibleItem; children: Child[] }) {
   const shared = !!item.shared;
   const { toggle, remove } = useItemActions();
+  const { hide } = useHideSchoolItem();
+  const schoolItemId = item.school_item_id;
   const child = children.find((c) => c.id === item.child_id);
   const when = item.starts_at
     ? formatEventTime(item)
@@ -89,8 +92,18 @@ export function ItemCard({ item, children }: { item: VisibleItem; children: Chil
             )}
           </div>
         </div>
-        {shared ? (
-          <span />
+        {schoolItemId ? (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => hide.mutate(schoolItemId)}
+            disabled={hide.isPending}
+            className="text-muted-foreground opacity-60 hover:text-foreground group-hover:opacity-100"
+            aria-label={`Hide ${item.title}`}
+            title="Hide"
+          >
+            <EyeOff className="h-4 w-4" />
+          </Button>
         ) : (
           <Button
             size="icon"

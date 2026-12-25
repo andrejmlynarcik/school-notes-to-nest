@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 
 /**
  * Adds, changes or clears an event's location. A shared school event is read-only, so saving one
- * there makes the parent's own copy of the event, as "Add to my calendar" does.
+ * there makes the parent's own copy of the event.
  */
 export function LocationDialog({ item }: { item: VisibleItem }) {
   const [open, setOpen] = useState(false);
@@ -81,8 +81,7 @@ export function LocationDialog({ item }: { item: VisibleItem }) {
           <DialogTitle>{item.location ? "Change location" : "Add location"}</DialogTitle>
           <DialogDescription>
             {item.title}
-            {item.shared &&
-              ". Saving adds your own copy to your calendar. Other parents won't see your change."}
+            {item.shared && ". Only you will see the location you add."}
           </DialogDescription>
         </DialogHeader>
         <form

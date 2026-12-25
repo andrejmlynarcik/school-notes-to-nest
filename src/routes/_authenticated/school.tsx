@@ -2,18 +2,25 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { format } from "date-fns";
-import { CalendarPlus, Check } from "lucide-react";
+import { Check, Eye, EyeOff, ListPlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { childrenQuery, itemsQuery, ownCopy, schoolItemsQuery, type SchoolItem } from "@/lib/data";
+import {
+  childrenQuery,
+  hiddenBy,
+  hiddenSchoolItemsQuery,
+  itemsQuery,
+  ownCopy,
+  schoolItemsQuery,
+  type SchoolItem,
+} from "@/lib/data";
 import { PageHeader } from "@/components/ItemCard";
-import { cleanLocation, MAX_LOCATION } from "@/lib/location";
 import { EventLocation } from "@/components/EventLocation";
-import { Input } from "@/components/ui/input";
 import { ChildBadge } from "@/components/ChildBadge";
 import { KindIcon } from "@/components/KindIcon";
 import { ScopeBadge } from "@/components/ScopeBadge";
 import { ChildFilter } from "@/components/ChildFilter";
+import { useHideSchoolItem } from "@/hooks/use-hide-school-item";
 import { useChildFilter } from "@/hooks/use-child-filter";
 import { normalizeForm } from "@/lib/forms";
 import { isCurrent, itemDate } from "@/lib/upcoming";
@@ -45,6 +52,7 @@ export const Route = createFileRoute("/_authenticated/school")({
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(schoolItemsQuery),
+      context.queryClient.ensureQueryData(hiddenSchoolItemsQuery),
       context.queryClient.ensureQueryData(itemsQuery),
       context.queryClient.ensureQueryData(childrenQuery),
     ]),
@@ -67,16 +75,24 @@ function sortForParents(items: SchoolItem[], now = new Date()) {
 
 function School() {
   const { data: schoolItems } = useSuspenseQuery(schoolItemsQuery);
+  const { data: hiddenIds } = useSuspenseQuery(hiddenSchoolItemsQuery);
   const { data: items } = useSuspenseQuery(itemsQuery);
   const { data: children } = useSuspenseQuery(childrenQuery);
   const claimed = new Map(items.filter((i) => i.school_item_id).map((i) => [i.school_item_id!, i]));
   const filter = useChildFilter(children, schoolItems);
-  const { upcoming, notices } = sortForParents(filter.visible);
+  const { hide, show } = useHideSchoolItem();
+  const hiddenFor = (item: SchoolItem) => hiddenBy(item, schoolItems, hiddenIds);
+  const { upcoming, notices } = sortForParents(
+    filter.visible.filter((i) => hiddenFor(i).length === 0),
+  );
+  const allHidden = sortForParents(filter.visible.filter((i) => hiddenFor(i).length > 0));
+  const hidden = [...allHidden.upcoming, ...allHidden.notices];
 
   const list = (rows: SchoolItem[]) => (
     <div className="space-y-3">
       {rows.map((item) => {
         const mine = claimed.get(item.id);
+        const hiddenIdsForItem = hiddenFor(item);
         return (
           <div
             key={item.id}
@@ -88,6 +104,7 @@ function School() {
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
                   {when(item)}
                   <ScopeBadge item={item} children={children} />
+                  <ChildBadge child={children.find((c) => c.id === mine?.child_id)} />
                 </p>
                 <h3 className="mt-1 font-semibold">{item.title}</h3>
                 <EventLocation location={mine ? mine.location : item.location} />
@@ -97,13 +114,38 @@ function School() {
                   </p>
                 )}
               </div>
-              {mine ? (
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Check className="size-4 text-event-foreground" /> In your calendar
-                  <ChildBadge child={children.find((c) => c.id === mine.child_id)} />
-                </span>
+              {hiddenIdsForItem.length > 0 ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => show.mutate(hiddenIdsForItem)}
+                  disabled={show.isPending}
+                  aria-label={`Show ${item.title} again`}
+                >
+                  <Eye />
+                  Show again
+                </Button>
               ) : (
-                <ClaimDialog item={item} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {item.kind === "task" &&
+                    (mine ? (
+                      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Check className="size-4 text-task-foreground" /> In your tasks
+                      </span>
+                    ) : (
+                      <AddTaskDialog item={item} />
+                    ))}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => hide.mutate(item.id)}
+                    disabled={hide.isPending}
+                    aria-label={`Hide ${item.title}`}
+                  >
+                    <EyeOff />
+                    Hide
+                  </Button>
+                </div>
               )}
             </div>
           </div>
@@ -116,7 +158,7 @@ function School() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="St Helen's for everyone"
-        subtitle="School events and notices shared with parents: for the whole school, or for your children's year groups and classes. Add the ones you want to your own calendar."
+        subtitle="School events and notices shared with parents: for the whole school, or for your children's year groups and classes. They're already on your calendar and board. Hide the ones you don't need."
       />
       {schoolItems.length === 0 ? (
         <p className="text-muted-foreground">
@@ -137,6 +179,17 @@ function School() {
               {list(notices)}
             </section>
           )}
+          {hidden.length > 0 && (
+            <details>
+              <summary className="min-h-11 cursor-pointer text-lg font-semibold">
+                Hidden ({hidden.length})
+              </summary>
+              <p className="mb-3 text-sm text-muted-foreground">
+                Only you have these hidden. Other parents still see them.
+              </p>
+              {list(hidden)}
+            </details>
+          )}
         </div>
       )}
     </div>
@@ -145,17 +198,17 @@ function School() {
 
 const ALL = "all";
 
-function ClaimDialog({ item }: { item: SchoolItem }) {
+/** Adds a school to-do to the parent's own Tasks, where they can tick it off. */
+function AddTaskDialog({ item }: { item: SchoolItem }) {
   const { data: children } = useSuspenseQuery(childrenQuery);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  // A Year 4 event starts with the child in Year 4 picked, when there is exactly one.
+  // A Year 4 to-do starts with the child in Year 4 picked, when there is exactly one.
   const [childId, setChildId] = useState<string>(() => {
     const form = normalizeForm(item.form);
     const matches = form ? children.filter((c) => normalizeForm(c.class_name) === form) : [];
     return matches.length === 1 ? matches[0]!.id : ALL;
   });
-  const [location, setLocation] = useState(item.location ?? "");
   const claim = useMutation({
     mutationFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
@@ -164,7 +217,7 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
         ownCopy(item, item.id, {
           user_id: auth.user.id,
           child_id: childId === ALL ? null : childId,
-          location: item.kind === "event" ? cleanLocation(location) : null,
+          location: null,
         }),
       );
       // Already added from another tab: treat as done.
@@ -173,7 +226,7 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["items"] });
       setOpen(false);
-      toast.success("Added to your calendar");
+      toast.success("Added to your tasks");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't add it"),
   });
@@ -181,8 +234,8 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <CalendarPlus />
-          Add to my calendar
+          <ListPlus />
+          Add to my tasks
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -205,17 +258,6 @@ function ClaimDialog({ item }: { item: SchoolItem }) {
             </SelectContent>
           </Select>
         </div>
-        {item.kind === "event" && (
-          <div className="space-y-2">
-            <Label htmlFor="claim-location">Location (optional)</Label>
-            <Input
-              id="claim-location"
-              value={location}
-              maxLength={MAX_LOCATION}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-          </div>
-        )}
         <p className="text-sm text-muted-foreground">
           This makes your own copy. Other parents won't see what you choose here.
         </p>
